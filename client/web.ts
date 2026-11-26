@@ -1,0 +1,475 @@
+import { Platform } from "react-native";
+import { detailColors, mineralPalette as palette } from "./palette";
+import { installModelPickerActions, modelPickerStyles } from "./model-picker";
+import { statusStyles } from "./status-styles";
+import { workspaceCardStyles } from "./workspace-card-styles";
+
+const title = '[data-testid="workspace-header-title"]';
+const subtitle = '[data-testid="workspace-header-subtitle"]';
+const header = '[data-testid="composer-dock-header"]';
+const headerRow = `${header} > div > div:has(${title})`;
+const projectGroup = `div:has(> ${subtitle})`;
+const titleGroup = `${header} div:has(> ${title}):has(> div > ${subtitle})`;
+const tabs = '[data-testid="workspace-tabs-row"]';
+const tabSelector = '[data-testid^="workspace-tab-"][aria-selected]';
+const tab = `${tabs} ${tabSelector}`;
+const sidebarActions = '[data-testid="sidebar-nav-scroll"] :is([data-testid="sidebar-global-new-workspace"], [data-testid="sidebar-sessions"], [data-testid="sidebar-search"], [data-testid="sidebar-schedules"])';
+const explorer = '[data-testid="workspace-explorer-sidebar"]';
+const explorerToggle = '[data-testid="workspace-explorer-toggle"][aria-expanded]';
+// macOS renders the toggle in a separate titlebar slot, outside both toolbars.
+const explorerTitlebarSlot = `div:has(> ${explorerToggle}):not(${header} *, ${explorer} *)`;
+const explorerTabs = `${explorer} ${tabs}`;
+const explorerTabRail = `${explorer} > div:has(> div > ${tabs})`;
+const explorerToolbar = `${explorer} :is([data-testid="changes-repository-header"], [data-testid="files-pane-header"])`;
+const explorerTree = `${explorer} :is([data-testid="file-explorer-tree-scroll"], [data-testid="changes-file-tree"])`;
+const diffCanvas = '[data-testid="git-diff-canvas-root"]';
+const explorerDiffSurface = `${explorer} div:has(> ${diffCanvas})`;
+const workspaceTabs = `${tabs}:not(${explorer} *)`;
+const workspaceTab = `${workspaceTabs} ${tabSelector}`;
+const tabCloseScrim = `${workspaceTabs} linearGradient[id^="trailing-action-scrim-"] stop`;
+const chatScroll = '[data-testid="agent-chat-scroll"]';
+const chatLane = '[data-chat-rail-lane="true"]';
+const chatOutline = '[data-testid="chat-outline-rail"]';
+const chatOutlineTick = `${chatOutline} [data-testid^="chat-outline-tick-"]`;
+const chatOutlinePreview = `${chatOutline} [data-testid="chat-outline-preview"]`;
+const chatRow = '[data-history-row-id]';
+const assistantProse = `${chatScroll} [data-testid="assistant-message"] .enrm-text`;
+const userMessage = '[data-testid="user-message"]';
+const turnFooter = '[data-testid="turn-footer"]';
+const workingTurn = '[data-testid="turn-working-indicator"]';
+const olderTurnRow = `${chatRow}:has(~ ${chatRow} :is(${userMessage}, ${turnFooter}))`;
+const messageBubble = `${userMessage} > div:first-child > div:not([role="button"], [data-testid="user-message-trailing-row"])`;
+const messageText = `${userMessage} [data-message-text="true"]`;
+const composerRoot = '[data-testid="message-input-root"]';
+const composer = `${composerRoot}:not(:has([data-testid="composer-fullscreen"]))`;
+const composerColumn = `${chatLane} > div:has(:is(${composerRoot}, [data-testid="composer-track-scroll"]))`;
+const contextMeter = '[data-testid="message-input-root"] [data-testid="context-window-meter"]';
+const composerInput = 'textarea[data-composer-input]';
+const composerEditor = `:is(${composerInput}, [data-testid="composer-readonly-content"])`;
+// The regular composer places the input card inside its presentation and body views.
+const composerCard = `${composer} > div > div > div:has(${composerEditor})`;
+const composerActions = `${composer} :is(button, [role="button"]):is(
+  [aria-label="Send message"], [aria-label="Queue message"],
+  [aria-label="Send and steer"], [aria-label="Send and interrupt"],
+  [aria-label="发送消息"], [aria-label="消息排队"],
+  [aria-label="发送并引导"], [aria-label="发送并中断"],
+  [aria-label="Stop agent"], [aria-label="停止 Agent"]
+)`;
+const headerPrimary = ':is([data-testid="changes-primary-cta"], [data-testid="workspace-open-in-editor-primary"])';
+const headerCaret = ':is([data-testid="changes-primary-cta-caret"], [data-testid="workspace-open-in-editor-caret"])';
+const headerSplit = `${headerRow} div:has(> ${headerPrimary})`;
+const headerActions = `${headerSplit} > :is(${headerPrimary}, ${headerCaret})`;
+const toolbarHeight = 40;
+const headerControlHeight = 23;
+const headerControlGutter = (toolbarHeight - 1 - headerControlHeight) / 2;
+const headerControlBorder = "#e7e7e7";
+
+export function installWorkspaceStyles(): () => void {
+  if (Platform.OS !== "web" || typeof document === "undefined") return () => {};
+  if (document.location.protocol !== "paseo:") return () => {};
+
+  const style = document.createElement("style");
+  style.id = "paseo-mineral-light-workspace";
+  // The host updates this inherited Unistyles token when the user changes themes.
+  style.textContent = `
+    @container style(--colors-surface-sidebar: ${palette.sidebar}) {
+      ${statusStyles}
+      ${workspaceCardStyles}
+      ${modelPickerStyles}
+
+      ${headerRow} {
+        min-block-size: ${toolbarHeight}px;
+        background-color: ${palette.sidebar} !important;
+        border-bottom-color: ${palette.border} !important;
+      }
+
+      @media (min-width: 768px) {
+        ${explorerTitlebarSlot} {
+          block-size: ${toolbarHeight}px !important;
+        }
+      }
+
+      ${sidebarActions} {
+        min-height: 34px;
+        border-radius: 7px !important;
+      }
+
+      [data-testid="sidebar-nav-separator"] {
+        background-color: ${palette.border} !important;
+      }
+
+      ${titleGroup} {
+        flex-direction: row !important;
+        align-items: center !important;
+        gap: 12px !important;
+      }
+
+      ${titleGroup} > ${projectGroup} {
+        max-inline-size: 32%;
+        padding-inline-start: 10px;
+        border-inline-start: 1px solid ${palette.border};
+      }
+
+      ${titleGroup} ${subtitle} {
+        font-size: 12px !important;
+        line-height: 16px;
+        color: ${detailColors.secondaryText} !important;
+      }
+
+      ${header} ${title} {
+        font-weight: 500 !important;
+        font-size: 14px !important;
+        line-height: 18px;
+        max-inline-size: 100%;
+      }
+
+      ${headerRow}:has(${headerPrimary}) {
+        padding-inline-end: ${headerControlGutter}px !important;
+      }
+
+      ${headerRow} > div:last-child:has(${headerPrimary}),
+      ${headerRow} div:has(> div > ${headerPrimary}) {
+        gap: ${headerControlGutter}px !important;
+      }
+
+      ${headerSplit} {
+        block-size: ${headerControlHeight}px !important;
+        background-color: ${palette.background} !important;
+        border: 1px solid ${headerControlBorder} !important;
+        border-radius: 5px !important;
+        box-shadow: 0 1px 2px rgb(44 40 38 / 9%) !important;
+      }
+
+      ${headerActions} {
+        background-color: transparent !important;
+        border: 0 !important;
+        padding-block: 0 !important;
+      }
+
+      ${headerSplit} > ${headerCaret} {
+        inline-size: ${headerControlHeight - 1}px !important;
+        border-inline-start: 1px solid ${headerControlBorder} !important;
+      }
+
+      ${headerSplit} > ${headerCaret} svg {
+        width: 13px;
+        height: 13px;
+      }
+
+      ${headerActions}:not(:disabled, [aria-disabled="true"]):is(:hover, [aria-expanded="true"]) {
+        background-color: ${palette.sidebarSelected} !important;
+      }
+
+      ${tabs} {
+        border-bottom-color: ${palette.border} !important;
+        min-block-size: ${toolbarHeight}px;
+      }
+
+      ${workspaceTabs},
+      div:has(> ${workspaceTabs}) {
+        background-color: ${palette.background} !important;
+      }
+
+      ${tab} {
+        border-radius: 7px !important;
+      }
+
+      ${tab}[aria-selected="true"] {
+        background-color: ${palette.surface4} !important;
+        box-shadow: inset 0 0 0 1px ${palette.border};
+      }
+
+      ${tab}[aria-selected="false"] [dir] {
+        color: ${detailColors.secondaryText} !important;
+      }
+
+      ${workspaceTab} {
+        position: relative;
+        min-block-size: ${toolbarHeight - 1}px;
+        background-color: transparent !important;
+        border-radius: 4px !important;
+      }
+
+      ${workspaceTab}[aria-selected="true"] {
+        background-color: transparent !important;
+        box-shadow: none;
+      }
+
+      ${workspaceTab}[aria-selected="true"]::after {
+        content: "";
+        position: absolute;
+        inset-block-end: 0;
+        inset-inline: 4px;
+        block-size: 2px;
+        border-radius: 1px;
+        background-color: ${detailColors.clay};
+        pointer-events: none;
+      }
+
+      ${tabCloseScrim} {
+        stop-color: ${palette.background} !important;
+      }
+
+      ${tab}[aria-selected="false"]:hover {
+        background-color: ${palette.sidebarHover} !important;
+      }
+
+      ${workspaceTab}[aria-selected="false"]:hover {
+        background-color: ${palette.surface3} !important;
+      }
+
+      ${tab}:focus-visible,
+      ${headerActions}:focus-visible {
+        outline: 2px solid ${palette.ring} !important;
+        outline-offset: -2px;
+      }
+
+      ${explorer},
+      ${explorerTabRail},
+      ${explorerTabs},
+      ${explorerToolbar},
+      ${explorerTree},
+      ${explorer} [data-testid="changes-header"],
+      ${explorerDiffSurface} {
+        background-color: ${palette.sidebar} !important;
+      }
+
+      ${explorerToolbar} {
+        min-block-size: ${toolbarHeight}px;
+        border-bottom-color: ${palette.border} !important;
+      }
+
+      /* The diff renderer paints its own opaque white pixels. Tint the composited
+         canvas and its pinned header together against the sidebar background. */
+      ${explorerDiffSurface} {
+        isolation: isolate;
+      }
+
+      ${explorerDiffSurface} > ${diffCanvas} {
+        mix-blend-mode: multiply;
+      }
+
+      ${explorer} [data-testid="files-pane-header"] {
+        padding-inline: 12px !important;
+      }
+
+      ${chatOutline} {
+        inset: 24px 8px 14px auto !important;
+        justify-content: flex-start !important;
+      }
+
+      ${chatOutlineTick} {
+        align-items: flex-end !important;
+        padding-left: 0 !important;
+        padding-right: 4px !important;
+      }
+
+      /* Keep the selected and hovered ticks the same width as the rest. */
+      ${chatOutlineTick} > div:first-child {
+        width: 20px !important;
+        background-color: #dddbda !important;
+      }
+
+      ${chatOutlineTick}:is([aria-selected="true"], :hover, :focus-visible) > div:first-child {
+        background-color: ${palette.foreground} !important;
+      }
+
+      ${chatOutlinePreview} {
+        left: auto !important;
+        right: calc(100% + 4px) !important;
+      }
+
+      /* Use the available pane width after sidebars and split panes are laid out. */
+      ${chatLane},
+      [data-chat-rail-active="true"] div${chatLane},
+      ${chatScroll} > div {
+        padding-inline: clamp(12px, 2%, 20px) !important;
+      }
+
+      ${composerColumn} {
+        max-width: 896px !important;
+      }
+
+      /* Tighten the reading inset in narrow panes and keep the rail clear in wide ones. */
+      ${chatScroll} :is(${chatRow} > div, ${turnFooter}:not(${chatRow} *)) {
+        max-width: 914px !important;
+        padding-inline: clamp(12px, calc(10% - 64px), 24px) !important;
+      }
+
+      ${chatScroll} {
+        --mineral-prose-font: "Helvetica Neue", "PingFang SC", system-ui, sans-serif;
+        --mineral-code-font: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+      }
+
+      ${assistantProse},
+      ${assistantProse} :is(p, ul, ol, h1, h2, h3, h4, h5, h6),
+      ${chatScroll} ${messageText} {
+        font-family: var(--mineral-prose-font) !important;
+        font-size: 14px !important;
+        line-height: 24px !important;
+      }
+
+      ${chatScroll} ${messageText} {
+        line-height: 20px !important;
+      }
+
+      ${assistantProse},
+      ${assistantProse} :is(p, ul, ol, h1, h2, h3, h4, h5, h6) {
+        color: ${palette.foreground} !important;
+      }
+
+      ${assistantProse} :is(p, ul, ol) {
+        font-weight: 400 !important;
+      }
+
+      ${assistantProse} > :is(p, ul, ol, blockquote):not(:last-child) {
+        margin-block-end: 16px !important;
+      }
+
+      ${assistantProse} > :is(ul, ol) > li + li {
+        margin-block-start: 4px !important;
+      }
+
+      ${assistantProse} ul > li::marker {
+        color: #8e8885;
+      }
+
+      ${assistantProse} ol > li::marker {
+        color: ${detailColors.secondaryText};
+      }
+
+      ${assistantProse} :is(h1, h2, h3, h4, h5, h6) {
+        line-height: 1.35 !important;
+        font-weight: 600 !important;
+      }
+
+      ${assistantProse} h1 {
+        font-size: 19px !important;
+      }
+
+      ${assistantProse} h2 {
+        font-size: 16px !important;
+      }
+
+      ${assistantProse} strong {
+        font-weight: 600 !important;
+      }
+
+      ${assistantProse} a[href] {
+        color: #906e69 !important;
+        font-family: inherit !important;
+        text-decoration: underline solid color-mix(in srgb, currentColor 40%, transparent) !important;
+        text-decoration-thickness: 1px !important;
+        text-underline-offset: 0.18em;
+      }
+
+      ${assistantProse} a[href]:is(:hover, :focus-visible) {
+        text-decoration-color: currentColor !important;
+      }
+
+      ${assistantProse} blockquote {
+        border-inline-start: 2px solid ${detailColors.clay} !important;
+        background-color: ${palette.raised} !important;
+      }
+
+      ${assistantProse} :not(pre) > code {
+        border-radius: 5px !important;
+        background-color: #efeeee !important;
+        padding: 0.1em 0.35em !important;
+        font-family: var(--mineral-code-font) !important;
+        font-size: 0.87em !important;
+        line-height: inherit !important;
+        box-decoration-break: clone;
+      }
+
+      ${assistantProse} pre > code {
+        font-family: var(--mineral-code-font) !important;
+      }
+
+      @media (hover: hover) {
+        /* Keep the footer in the flow so hovering never shifts the conversation. */
+        ${chatScroll} ${olderTurnRow}:not(:hover, :focus-within) ${turnFooter}:not(:has(${workingTurn})) {
+          opacity: 0;
+          pointer-events: none;
+        }
+      }
+
+      @media (hover: hover) and (prefers-reduced-motion: no-preference) {
+        ${chatScroll} ${olderTurnRow} ${turnFooter}:not(:has(${workingTurn})) {
+          transition: opacity 160ms ease-out;
+        }
+      }
+
+      ${messageBubble} {
+        border-radius: 6px !important;
+        padding: 12px 15px !important;
+      }
+
+      ${messageText} {
+        color: ${detailColors.message} !important;
+      }
+
+      ${composerCard} {
+        background: ${palette.raised} !important;
+        border-color: ${palette.border} !important;
+        border-radius: 14px !important;
+        corner-shape: round;
+        box-shadow: 0 1px 2px rgb(44 40 38 / 6%), 0 2px 4px rgb(44 40 38 / 3%) !important;
+      }
+
+      ${composerCard}:focus-within {
+        border-color: #d7cdc8 !important;
+      }
+
+      ${composerCard} ${composerInput} {
+        background-color: transparent !important;
+      }
+
+      ${composer} ${composerInput}::placeholder {
+        color: ${detailColors.placeholder} !important;
+        opacity: 1;
+      }
+
+      ${composer} [data-testid="combined-model-selector-model-label"] {
+        color: ${palette.foreground} !important;
+      }
+
+      ${contextMeter} svg circle:not([stroke-dasharray]) {
+        stroke: ${palette.border} !important;
+      }
+
+      /* Recolor normal usage while keeping the native amber and red thresholds. */
+      ${contextMeter} svg circle[stroke-dasharray][stroke="${palette.mutedForeground}" i] {
+        stroke: #a1a1aa !important;
+      }
+
+      ${composerActions} > div:first-child {
+        background-color: ${palette.foreground} !important;
+      }
+
+      ${composerActions}:is(:disabled, [aria-disabled="true"]) {
+        opacity: 1 !important;
+      }
+
+      ${composerActions}:is(:disabled, [aria-disabled="true"]) > div:first-child {
+        background-color: ${detailColors.disabledAction} !important;
+      }
+
+      ${composerActions}:not(:disabled, [aria-disabled="true"]):hover > div:first-child {
+        background-color: ${detailColors.message} !important;
+      }
+
+      @media (min-height: 760px) {
+        ${composerCard} ${composerInput} {
+          min-height: 76px !important;
+        }
+      }
+    }
+  `;
+  document.head.appendChild(style);
+  const removeModelPickerActions = installModelPickerActions();
+  return () => {
+    removeModelPickerActions();
+    style.remove();
+  };
+}

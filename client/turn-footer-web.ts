@@ -10,8 +10,18 @@ const prompt = '[data-testid="user-message"]';
 const recapSource = "[data-mineral-recap]";
 const timingLabel = '[data-testid="turn-footer-timing-label"]';
 const more = '[data-testid="assistant-fork-menu-trigger"]';
+const metrics = '[data-testid="turn-metrics-trigger"]';
+const nativeActions = "[data-mineral-native-turn-actions]";
+const nativeCopy = "[data-mineral-native-turn-copy]";
+const nativeMore = "[data-mineral-native-turn-more]";
+const nativeMetrics = "[data-mineral-native-turn-metrics]";
+const turnMoreIcon = "[data-mineral-turn-more-icon]";
+const turnMenu = "[data-mineral-turn-menu]";
+const turnMenuItem = "[data-mineral-turn-menu-item]";
+const turnMenuContent = "[data-mineral-turn-menu-content]";
 const rewind = '[data-testid="rewind-menu-trigger"]';
 const forkMenu = ':is([data-testid="assistant-fork-menu-content"], [data-testid="assistant-fork-menu-content-content"])';
+const styledMenu = `:root ${forkMenu}${turnMenu}:is([data-menu-surface="true"], [data-testid])`;
 const turnActions = "[data-mineral-turn-actions]";
 const turnTiming = "[data-mineral-turn-timing]";
 const originalTiming = "[data-mineral-host-timing]";
@@ -20,12 +30,16 @@ const filesPanel = "[data-mineral-turn-file-list]";
 const resetAction = "[data-mineral-reset-chat]";
 const dockedRecap = "[data-mineral-recap-docked]";
 
-const fileIcon = "M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8ZM14 2v6h6 M12 11v6 M9 14h6";
-const imageFileIcon = "M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8ZM14 2v6h6 M4 17l5-4 4 3 3-2 4 3";
-const undoIcon = "M9 14 4 9l5-5 M4 9h10a5 5 0 1 1 0 10h-3";
+const svgNamespace = "http://www.w3.org/2000/svg";
+const documentShape = "M5 2h9l5 5v15H5a1 1 0 0 1-1-1V3a1 1 0 0 1 1-1Zm8 1.5V8h4.5";
+const documentLines = "M8 11h7m-7 4h7m-7 4h5";
+const pictureLines = "m6.8 18 3.3-3.1 2.2 1.8 2.8-3 1.8 1.5M8.2 10.8h.1";
+const tabIcon = "M20 4H4a2 2 0 0 0-2 2v15l4-3h14a2 2 0 0 0 2-2V6a2 2 0 0 0-2-2ZM8 11h8m-4-4v8";
+const workspaceIcon = "M12 22v-6.2a4 4 0 0 0-1.2-2.8L3 5m0 5V3h7m4 6 7-6m-7 0h7v7";
+const undoIcon = "M8 14 2.5 9 8 4M3 9h12a5 5 0 0 1 0 10h-3";
 
 function icon(path: string) {
-  const svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+  const svg = document.createElementNS(svgNamespace, "svg");
   svg.setAttribute("viewBox", "0 0 24 24");
   svg.setAttribute("width", "16");
   svg.setAttribute("height", "16");
@@ -35,9 +49,24 @@ function icon(path: string) {
   svg.setAttribute("stroke-linecap", "round");
   svg.setAttribute("stroke-linejoin", "round");
   svg.setAttribute("aria-hidden", "true");
-  const line = document.createElementNS(svg.namespaceURI!, "path");
+  const line = document.createElementNS(svgNamespace, "path");
   line.setAttribute("d", path);
   svg.append(line);
+  return svg;
+}
+
+function dotsIcon() {
+  const svg = document.createElementNS(svgNamespace, "svg");
+  svg.setAttribute("viewBox", "0 0 20 20");
+  svg.setAttribute("aria-hidden", "true");
+  svg.setAttribute("data-mineral-turn-more-icon", "");
+  for (const x of [5.5, 10, 14.5]) {
+    const dot = document.createElementNS(svgNamespace, "circle");
+    dot.setAttribute("cx", String(x));
+    dot.setAttribute("cy", "10");
+    dot.setAttribute("r", "1.05");
+    svg.append(dot);
+  }
   return svg;
 }
 
@@ -63,7 +92,19 @@ function readRecap(raw: string | null) {
 }
 
 const basename = (path: string) => path.split(/[\\/]/).at(-1) ?? path;
-const fileGlyph = (path: string) => icon(/\.(avif|gif|jpe?g|png|svg|webp)$/i.test(path) ? imageFileIcon : fileIcon);
+function fileGlyph(path: string) {
+  const svg = icon(/\.(avif|gif|jpe?g|png|svg|webp)$/i.test(path) ? pictureLines : documentLines);
+  const sheet = document.createElementNS(svgNamespace, "path");
+  sheet.setAttribute("d", documentShape);
+  sheet.setAttribute("fill", "currentColor");
+  sheet.setAttribute("fill-rule", "evenodd");
+  sheet.setAttribute("stroke", "none");
+  const detail = svg.firstElementChild;
+  detail?.setAttribute("stroke", "white");
+  detail?.setAttribute("stroke-width", "1.7");
+  svg.prepend(sheet);
+  return svg;
+}
 
 function makeFilesControl(data: Recap, chinese: boolean, closeOpenPanel: () => void) {
   const { files } = data;
@@ -76,7 +117,7 @@ function makeFilesControl(data: Recap, chinese: boolean, closeOpenPanel: () => v
   button.setAttribute("aria-label", `${title} · ${fileCount}`);
   button.title = files.length === 1 ? files[0]!.path : title;
   const label = files.length === 1 ? basename(files[0]!.path) : fileCount;
-  button.append(files.length === 1 ? fileGlyph(files[0]!.path) : icon(fileIcon), text(label, "filename"), ...counts(
+  button.append(fileGlyph(files.length === 1 ? files[0]!.path : ""), text(label, "filename"), ...counts(
     files.reduce((sum, file) => sum + file.added, 0),
     files.reduce((sum, file) => sum + file.removed, 0),
   ));
@@ -132,6 +173,7 @@ type Dock = {
   container: HTMLElement;
   nativeTiming: HTMLElement | null;
   fork?: { button: HTMLElement; label: string | null };
+  native: Array<[Element, string]>;
   timing: HTMLElement;
   source?: HTMLElement;
   key?: string;
@@ -203,6 +245,39 @@ function completedTurns(scroll: HTMLElement): Group[] {
   })));
 }
 
+// Keep the host's buttons and handlers in place while giving each slot its own layout.
+function childUnder(parent: Element, element: Element | null): Element | null {
+  while (element && element.parentElement !== parent) element = element.parentElement;
+  return element;
+}
+
+function markNativeActions(container: HTMLElement, footer: HTMLElement, timing: HTMLElement | null, fork: HTMLElement | null) {
+  const group = Array.from(container.children).find((child) => child !== timing && (
+    (fork && child.contains(fork)) || child.querySelector("button, [role=button]")
+  ));
+  if (!group) return [];
+  const moreSlot = childUnder(group, fork);
+  const statsSlot = childUnder(group, footer.querySelector(metrics));
+  const copySlot = Array.from(group.children).find((child) => child !== moreSlot && child !== statsSlot && (
+    child.matches("button, [role=button]") || child.querySelector("button, [role=button]")
+  ));
+  const slots: Array<[Element, string]> = [[group, "data-mineral-native-turn-actions"]];
+  if (moreSlot) slots.push([moreSlot, "data-mineral-native-turn-more"]);
+  if (statsSlot) slots.push([statsSlot, "data-mineral-native-turn-metrics"]);
+  if (copySlot) slots.push([copySlot, "data-mineral-native-turn-copy"]);
+  for (const [node, name] of slots) node.setAttribute(name, "");
+  return slots;
+}
+
+function styleMenuItem(item: Element, label: string, shape: string) {
+  if (item.hasAttribute("data-mineral-turn-menu-item")) return;
+  const content = document.createElement("span");
+  content.dataset.mineralTurnMenuContent = "";
+  content.append(icon(shape), text(label, "action-label"));
+  item.append(content);
+  item.setAttribute("data-mineral-turn-menu-item", "");
+}
+
 export function installTurnFooter(getLocale: () => string): () => void {
   if (Platform.OS !== "web" || typeof document === "undefined" || typeof HTMLElement.prototype.showPopover !== "function") return () => {};
   const docks = new Map<HTMLElement, Dock>();
@@ -218,8 +293,10 @@ export function installTurnFooter(getLocale: () => string): () => void {
   const removeDock = (dock: Dock) => {
     dock.container.removeAttribute("data-mineral-turn-actions");
     dock.nativeTiming?.removeAttribute("data-mineral-host-timing");
+    for (const [node, name] of dock.native) node.removeAttribute(name);
     if (dock.fork) {
       const { button, label } = dock.fork;
+      button.querySelector(turnMoreIcon)?.remove();
       if (label === null) button.removeAttribute("aria-label");
       else button.setAttribute("aria-label", label);
     }
@@ -246,7 +323,9 @@ export function installTurnFooter(getLocale: () => string): () => void {
           const timing = document.createElement("span");
           timing.dataset.mineralTurnTiming = "";
           container.prepend(timing);
-          dock = { container, nativeTiming, timing, ...(fork && { fork: { button: fork, label: fork.getAttribute("aria-label") } }) };
+          const native = markNativeActions(container, footer, nativeTiming, fork);
+          fork?.append(dotsIcon());
+          dock = { container, nativeTiming, timing, native, ...(fork && { fork: { button: fork, label: fork.getAttribute("aria-label") } }) };
           docks.set(footer, dock);
           container.dataset.mineralTurnActions = "";
           nativeTiming?.setAttribute("data-mineral-host-timing", "");
@@ -282,29 +361,43 @@ export function installTurnFooter(getLocale: () => string): () => void {
       docks.delete(footer);
     }
     const menu = document.querySelector<HTMLElement>(forkMenu);
-    const rewindButton = activeMenu && docks.get(activeMenu)?.rewind;
-    if (!menu || !rewindButton?.isConnected || !activeMenu?.querySelector(`${more}[aria-expanded="true"]`)) return;
+    const dock = activeMenu && docks.get(activeMenu);
+    if (!dock) return;
+    const trigger = dock.fork?.button;
+    if (!menu || !dock || !trigger?.matches('[aria-expanded="true"]')) return;
     if (getComputedStyle(menu).getPropertyValue("--colors-surface-sidebar").trim() !== mineralPalette.sidebar) return;
-    if (menu.querySelector(resetAction)) return;
+    menu.setAttribute("data-mineral-turn-menu", "");
+    const forkTab = menu.querySelector('[data-testid="assistant-fork-menu-new-tab"]');
+    const forkWorkspace = menu.querySelector('[data-testid="assistant-fork-menu-new-workspace"]');
+    if (forkTab) styleMenuItem(forkTab, chinese() ? "分叉到新标签页" : "Fork to new tab", tabIcon);
+    if (forkWorkspace) styleMenuItem(forkWorkspace, chinese() ? "分叉到新工作区" : "Fork to new workspace", workspaceIcon);
+    const currentReset = menu.querySelector<HTMLButtonElement>(resetAction);
+    const rewindButton = dock.rewind;
+    if (currentReset) {
+      currentReset.disabled = !rewindButton?.isConnected;
+      currentReset.dataset.menuDisabled = String(currentReset.disabled);
+      return;
+    }
     const action = document.createElement("button");
     action.type = "button";
     action.tabIndex = -1;
+    action.disabled = !rewindButton?.isConnected;
     action.dataset.mineralResetChat = "";
     action.dataset.menuItem = "true";
+    action.dataset.menuDisabled = String(action.disabled);
     action.setAttribute("role", "menuitem");
-    action.append(icon(undoIcon), text(chinese() ? "重置对话" : "Reset chat", "action-label"));
+    styleMenuItem(action, chinese() ? "重置对话" : "Reset chat", undoIcon);
     action.addEventListener("click", () => {
-      const trigger = activeMenu?.querySelector<HTMLElement>(more);
-      if (!trigger?.isConnected || !rewindButton.isConnected) return;
+      const currentRewind = dock.rewind;
+      if (!trigger.isConnected || !currentRewind?.isConnected) return;
       trigger.click();
       requestAnimationFrame(() => {
-        if (abort.signal.aborted || !rewindButton.isConnected) return;
-        rewindButton.scrollIntoView({ block: "nearest" });
-        rewindButton.click();
+        if (abort.signal.aborted || !currentRewind.isConnected) return;
+        currentRewind.scrollIntoView({ block: "nearest" });
+        currentRewind.click();
       });
     });
-    const lastFork = menu.querySelector('[data-testid="assistant-fork-menu-new-workspace"]');
-    if (lastFork) lastFork.after(action);
+    if (forkWorkspace) forkWorkspace.after(action);
     else menu.append(action);
   };
 
@@ -330,19 +423,27 @@ export function installTurnFooter(getLocale: () => string): () => void {
     cancelAnimationFrame(frame);
     docks.forEach(removeDock);
     document.querySelectorAll(resetAction).forEach((action) => action.remove());
+    document.querySelectorAll(turnMenuContent).forEach((content) => content.remove());
+    document.querySelectorAll(turnMenuItem).forEach((item) => item.removeAttribute("data-mineral-turn-menu-item"));
+    document.querySelectorAll(turnMenu).forEach((menu) => menu.removeAttribute("data-mineral-turn-menu"));
   };
 }
 
 export const turnFooterBaseStyles = `
-  ${turnTiming}, ${filesButton}, ${resetAction} { display: none; }
+  ${turnTiming}, ${filesButton}, ${resetAction}, ${turnMoreIcon}, ${turnMenuContent} { display: none; }
 `;
 
 export const turnFooterStyles = `
   ${turnActions} {
+    --mineral-turn-muted: #8e8885;
+    display: grid !important;
+    grid-template-columns: minmax(0, max-content) minmax(0, max-content) auto auto;
+    grid-template-rows: minmax(20px, auto);
     align-items: center !important;
-    gap: 8px !important;
-    flex-wrap: wrap;
-    min-height: 24px !important;
+    justify-content: start;
+    gap: 0 !important;
+    min-height: 20px !important;
+    font: 400 12px/16px system-ui, sans-serif;
   }
 
   ${turnActions} > ${originalTiming},
@@ -356,58 +457,99 @@ export const turnFooterStyles = `
   }
 
   ${turnTiming} {
-    display: inline-block;
-    order: 1;
-    color: var(--colors-foreground-muted);
-    font-size: 13px;
-    line-height: 20px;
+    display: block;
+    grid-area: 1 / 2;
+    margin-inline-end: 8px;
+    color: var(--mineral-turn-muted);
     white-space: nowrap;
-    font-variant-numeric: tabular-nums;
+    overflow: hidden;
+    text-overflow: ellipsis;
   }
 
-  ${turnActions} > :not(${turnTiming}, ${originalTiming}, ${filesButton}, ${filesPanel}) {
-    order: 2;
-    flex-shrink: 0;
-  }
-
+  ${nativeActions} { display: contents !important; }
+  ${nativeCopy} { grid-area: 1 / 3; }
+  ${nativeMore} { grid-area: 1 / 4; }
+  ${nativeCopy}, ${nativeMore} { flex-shrink: 0; }
+  ${nativeCopy}:is(button, [role=button]),
+  ${nativeCopy} :is(button, [role=button]),
   ${turnActions} ${more} {
+    box-sizing: border-box;
     display: inline-flex !important;
     align-items: center !important;
     justify-content: center !important;
-    background: ${mineralPalette.raised} !important;
-    border-radius: 5px !important;
-    color: ${mineralPalette.foreground};
-  }
-  ${turnActions} ${more}:is(:hover, [aria-expanded="true"]) {
-    background: ${mineralPalette.control} !important;
-  }
-  ${turnActions} ${more} svg { display: none; }
-  ${turnActions} ${more}::before {
-    content: "⋯" / "";
-    font: 700 17px/1 system-ui;
+    width: 20px !important;
+    height: 20px !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    border: 0 !important;
+    border-radius: 4px !important;
   }
 
+  ${turnActions} ${nativeMore} { margin-inline-start: 4px !important; }
+
+  ${nativeCopy} svg {
+    width: 15px;
+    height: 15px;
+    color: var(--mineral-turn-muted) !important;
+    stroke: currentColor !important;
+  }
+  ${nativeCopy}:is(:hover, :focus-visible) svg { color: ${mineralPalette.foreground} !important; }
+
+  ${turnActions} ${more} {
+    color: ${mineralPalette.foreground};
+    background: #fafaf9 !important;
+  }
+  ${turnActions} ${more}:hover { background: #f4f3f2 !important; }
+  ${turnActions} ${more}[aria-expanded="true"] { background: #fafaf9 !important; }
+  ${turnActions} ${more} svg:not(${turnMoreIcon}) { display: none; }
+  ${turnActions} ${turnMoreIcon} {
+    display: block;
+    width: 20px !important;
+    height: 20px !important;
+    fill: currentColor;
+  }
+
+  /* Put Paseo's existing stats hover target over the time, without a fifth icon. */
+  ${nativeMetrics} {
+    grid-area: 1 / 2;
+    z-index: 1;
+    align-self: stretch !important;
+    justify-self: stretch !important;
+    margin-inline-end: 8px;
+    background: transparent !important;
+  }
+  ${nativeMetrics} [data-testid="turn-metrics-trigger"],
+  ${nativeMetrics}[data-testid="turn-metrics-trigger"] {
+    inline-size: 100% !important;
+    block-size: 100% !important;
+    padding: 0 !important;
+  }
+  ${nativeMetrics} svg { visibility: hidden; }
+
   ${filesButton} {
+    grid-area: 1 / 1;
+    box-sizing: border-box;
     display: inline-flex;
     align-items: center;
-    gap: 5px;
+    gap: 4px;
     min-inline-size: 0;
-    max-inline-size: min(260px, 100%);
-    min-block-size: 22px;
-    padding: 1px 6px;
-    border: 1px solid var(--colors-border);
-    border-radius: 5px;
-    background: transparent;
-    color: var(--colors-foreground-muted);
+    max-inline-size: 260px;
+    height: 20px;
+    margin-inline-end: 15.5px;
+    padding: 0 6px 0 5px;
+    border: 1px solid #e7e7e7;
+    border-radius: 4px;
+    background: #fff;
+    color: var(--mineral-turn-muted);
     font: inherit;
-    font-size: 13px;
-    line-height: 18px;
     cursor: pointer;
   }
-  ${filesButton}:is(:hover, [aria-expanded="true"]) { background: ${mineralPalette.raised}; }
+  ${filesButton}:is(:hover, [aria-expanded="true"]) { background: #fafaf9; }
   ${filesButton}:focus-visible { outline: 2px solid ${mineralPalette.ring}; outline-offset: 1px; }
   ${filesButton} svg, ${filesPanel} svg {
-    color: var(--colors-status-success);
+    width: 14px;
+    height: 14px;
+    color: #00c950;
     flex-shrink: 0;
   }
   [data-mineral-turn-part="filename"] {
@@ -418,12 +560,11 @@ export const turnFooterStyles = `
   }
   [data-mineral-turn-part="added"], [data-mineral-turn-part="removed"] {
     flex-shrink: 0;
-    font-family: ui-monospace, monospace;
-    font-size: 12px;
+    font: 400 10px/14px ui-monospace, "SF Mono", monospace;
     font-variant-numeric: tabular-nums;
   }
-  [data-mineral-turn-part="added"] { color: var(--colors-status-success); }
-  [data-mineral-turn-part="removed"] { color: var(--colors-status-danger); }
+  [data-mineral-turn-part="added"] { color: #16a249; }
+  [data-mineral-turn-part="removed"] { color: #dc2828; }
 
   ${filesPanel} {
     position: fixed;
@@ -459,18 +600,52 @@ export const turnFooterStyles = `
   }
   ${filesPanel} [data-mineral-turn-part="failure"] { color: var(--colors-status-danger); }
 
-  ${resetAction} {
+  ${styledMenu} {
+    box-sizing: border-box !important;
+    width: min(197px, calc(100vw - 16px)) !important;
+    min-width: 0 !important;
+    max-width: calc(100vw - 16px) !important;
+    margin-block-start: -1px;
+    padding: 4px !important;
+    overflow: hidden !important;
+    color: #2c2826 !important;
+    background: #fff !important;
+    border: 1px solid #f3f3f2 !important;
+    border-radius: 9px !important;
+    corner-shape: round;
+    box-shadow: 0 1px 2px rgb(44 40 38 / 15%), 0 3px 5px rgb(44 40 38 / 13%) !important;
+  }
+
+  ${styledMenu} ${turnMenuItem} {
+    box-sizing: border-box !important;
+    display: flex !important;
+    align-items: center !important;
+    min-block-size: 32px !important;
+    margin: 0 !important;
+    padding: 0 8px !important;
+    border: 0 !important;
+    border-radius: 5px !important;
+    background: #fff !important;
+    color: #2c2826 !important;
+    font: 400 14px/20px system-ui, sans-serif !important;
+    text-align: start;
+  }
+
+  ${styledMenu} ${turnMenuItem}:not(:disabled, [aria-disabled="true"]):is(:hover, :focus-visible) {
+    background: #fafaf9 !important;
+  }
+  ${turnMenuItem} > :not(${turnMenuContent}) { display: none !important; }
+  ${styledMenu} ${turnMenuContent} {
     display: flex;
     align-items: center;
-    align-self: stretch;
     gap: 8px;
-    min-block-size: 32px;
-    border: 0;
-    color: ${mineralPalette.foreground};
-    background: transparent;
-    font: inherit;
-    font-size: 14px;
-    text-align: start;
-    cursor: pointer;
+    white-space: nowrap;
+  }
+  ${turnMenuContent} svg { width: 14px; height: 14px; flex-shrink: 0; }
+  ${styledMenu} ${resetAction}:disabled { opacity: 0.45; }
+
+  @media (max-width: 450px) {
+    ${filesButton} { margin-inline-end: 7px; }
+    ${turnTiming}, ${nativeMetrics} { margin-inline-end: 4px; }
   }
 `;

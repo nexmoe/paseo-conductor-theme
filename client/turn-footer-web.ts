@@ -150,7 +150,7 @@ function completedTurns(scroll: HTMLElement): Group[] {
   let virtualIndex: number | undefined;
   const advance = () => {
     turns.push(current);
-    previous = current;
+    if (current.footers.length) previous = current;
     current = { footers: [] };
     hasReply = false;
   };
@@ -181,7 +181,6 @@ function completedTurns(scroll: HTMLElement): Group[] {
       rememberMessage(element.closest(row));
     } else if (element.matches(reply)) {
       hasReply = true;
-
     } else if (element.matches(recapSource)) {
       recaps.push({ source: element, target: current, older: hasReply || current.footers.length ? undefined : previous });
     } else if (!element.querySelector('[data-testid="turn-working-indicator"]')) {

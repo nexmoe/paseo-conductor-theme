@@ -1,4 +1,5 @@
 import type { PluginClientContext } from "@getpaseo/plugin/client";
+import { installChat } from "./client/chat/install";
 import { mineralPalette } from "./client/palette";
 import { installWorkspaceStyles } from "./client/web";
 
@@ -9,10 +10,12 @@ export default function contribute(client: PluginClientContext) {
     appearance: "light",
     colors: mineralPalette,
   });
-  const removeStyles = installWorkspaceStyles();
+  const removeChat = installChat(client);
+  const removeStyles = installWorkspaceStyles(client);
 
   return () => {
     removeStyles();
+    removeChat();
     return removeTheme();
   };
 }

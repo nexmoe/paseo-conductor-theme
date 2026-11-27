@@ -1,8 +1,12 @@
+import type { PluginClientContext } from "@getpaseo/plugin/client";
 import { Platform } from "react-native";
+import { menuStyles } from "./menu-styles";
 import { detailColors, mineralPalette as palette } from "./palette";
 import { installModelPickerActions, modelPickerStyles } from "./model-picker";
+import { installMobileOutline, mobileOutlineBaseStyles, mobileWorkspaceStyles } from "./mobile-web";
 import { statusStyles } from "./status-styles";
-import { workspaceCardStyles } from "./workspace-card-styles";
+import { installTurnFooter, turnFooter, turnFooterBaseStyles, turnFooterStyles } from "./turn-footer-web";
+import { workspaceCardBaseStyles, workspaceCardSelector, workspaceCardStyles, workspaceCardTitleSelector } from "./workspace-card-styles";
 
 const title = '[data-testid="workspace-header-title"]';
 const subtitle = '[data-testid="workspace-header-subtitle"]';
@@ -35,9 +39,6 @@ const chatOutlinePreview = `${chatOutline} [data-testid="chat-outline-preview"]`
 const chatRow = '[data-history-row-id]';
 const assistantProse = `${chatScroll} [data-testid="assistant-message"] .enrm-text`;
 const userMessage = '[data-testid="user-message"]';
-const turnFooter = '[data-testid="turn-footer"]';
-const workingTurn = '[data-testid="turn-working-indicator"]';
-const olderTurnRow = `${chatRow}:has(~ ${chatRow} :is(${userMessage}, ${turnFooter}))`;
 const messageBubble = `${userMessage} > div:first-child > div:not([role="button"], [data-testid="user-message-trailing-row"])`;
 const messageText = `${userMessage} [data-message-text="true"]`;
 const composerRoot = '[data-testid="message-input-root"]';
@@ -64,17 +65,23 @@ const headerControlHeight = 23;
 const headerControlGutter = (toolbarHeight - 1 - headerControlHeight) / 2;
 const headerControlBorder = "#e7e7e7";
 
-export function installWorkspaceStyles(): () => void {
+export function installWorkspaceStyles(client: PluginClientContext): () => void {
   if (Platform.OS !== "web" || typeof document === "undefined") return () => {};
-  if (document.location.protocol !== "paseo:") return () => {};
+  const isDesktop = document.location.protocol === "paseo:";
 
   const style = document.createElement("style");
   style.id = "paseo-mineral-light-workspace";
   // The host updates this inherited Unistyles token when the user changes themes.
-  style.textContent = `
+  const workspaceStyles = `
+    ${isDesktop ? "" : mobileOutlineBaseStyles}
+    ${workspaceCardBaseStyles}
+    ${turnFooterBaseStyles}
     @container style(--colors-surface-sidebar: ${palette.sidebar}) {
-      ${statusStyles}
+      ${menuStyles}
       ${workspaceCardStyles}
+      ${turnFooterStyles}
+      ${isDesktop ? `
+      ${statusStyles}
       ${modelPickerStyles}
 
       ${headerRow} {
@@ -295,6 +302,7 @@ export function installWorkspaceStyles(): () => void {
         max-width: 914px !important;
         padding-inline: clamp(12px, calc(10% - 64px), 24px) !important;
       }
+      ` : ""}
 
       ${chatScroll} {
         --mineral-prose-font: "Helvetica Neue", "PingFang SC", system-ui, sans-serif;
@@ -386,20 +394,6 @@ export function installWorkspaceStyles(): () => void {
         font-family: var(--mineral-code-font) !important;
       }
 
-      @media (hover: hover) {
-        /* Keep the footer in the flow so hovering never shifts the conversation. */
-        ${chatScroll} ${olderTurnRow}:not(:hover, :focus-within) ${turnFooter}:not(:has(${workingTurn})) {
-          opacity: 0;
-          pointer-events: none;
-        }
-      }
-
-      @media (hover: hover) and (prefers-reduced-motion: no-preference) {
-        ${chatScroll} ${olderTurnRow} ${turnFooter}:not(:has(${workingTurn})) {
-          transition: opacity 160ms ease-out;
-        }
-      }
-
       ${messageBubble} {
         border-radius: 6px !important;
         padding: 12px 15px !important;
@@ -459,17 +453,220 @@ export function installWorkspaceStyles(): () => void {
         background-color: ${detailColors.message} !important;
       }
 
+      ${isDesktop ? `
       @media (min-height: 760px) {
         ${composerCard} ${composerInput} {
           min-height: 76px !important;
         }
       }
+      ` : `
+      ${mobileWorkspaceStyles}
+      @media (max-width: 767px) {
+        ${assistantProse},
+        ${assistantProse} :is(p, ul, ol),
+        ${chatScroll} ${messageText} {
+          font-size: 15px !important;
+          overflow-wrap: anywhere;
+        }
+
+        ${messageBubble} {
+          padding: 10px 12px !important;
+        }
+
+        ${composerCard} {
+          border-radius: 12px !important;
+        }
+
+        ${composerCard} ${composerInput} {
+          /* Avoid Safari zooming the viewport when a field smaller than 16px receives focus. */
+          font-size: 16px !important;
+        }
+      }
+      `}
     }
   `;
+  // The unlayered copy preserves normal priority against host styles. The earlier
+  // layer preserves Mineral Light's priority for important declarations.
+  style.textContent = `
+    @layer mineral-workspace, mineral-chat;
+    @layer mineral-workspace { ${workspaceStyles} }
+    ${workspaceStyles}
+  `;
   document.head.appendChild(style);
-  const removeModelPickerActions = installModelPickerActions();
+  const removeCardDetails = installWorkspaceCardDetails(client);
+  const removeTurnFooter = installTurnFooter(() => client.i18n.locale);
+  const removeModelPickerActions = isDesktop ? installModelPickerActions() : undefined;
+  const removeMobileOutline = isDesktop ? undefined : installMobileOutline();
   return () => {
-    removeModelPickerActions();
+    removeCardDetails();
+    removeTurnFooter();
+    removeModelPickerActions?.();
+    removeMobileOutline?.();
     style.remove();
   };
+}
+
+const sidebarWorkspaceRowPrefix = "sidebar-workspace-row-";
+const sidebarWorkspaceRow = `[data-testid^="${sidebarWorkspaceRowPrefix}"]`;
+const cardDetails = "[data-mineral-card-detail], [data-mineral-card-action]";
+const copyHintAttribute = "data-mineral-card-copy-hint";
+
+function installWorkspaceCardDetails({ paseo, i18n }: PluginClientContext): () => void {
+  let anchor: Element | null = null;
+  let stopped = false;
+  const requests = new WeakMap<Element, string>();
+
+  const rememberAnchor = (event: Event) => {
+    const target = event.target;
+    if (target instanceof Element && !target.closest(workspaceCardSelector)) {
+      anchor = target.closest(sidebarWorkspaceRow);
+    }
+  };
+
+  const addDetails = async (card: Element) => {
+    const row = anchor;
+    if (!row) return;
+    const name = row.querySelector('[data-testid^="sidebar-workspace-title-"]')?.textContent?.trim();
+    const cardTitle = card.querySelector(workspaceCardTitleSelector);
+    if (!name || cardTitle?.textContent?.trim() !== name) return;
+    if (getComputedStyle(card).getPropertyValue("--colors-surface-sidebar").trim() !== palette.sidebar) return;
+
+    const key = row.getAttribute("data-testid")?.slice(sidebarWorkspaceRowPrefix.length);
+    const [hostId, id] = key?.split(":") ?? [];
+    if (!key || !hostId || !id || requests.get(card) === key) return;
+    requests.set(card, key);
+
+    card.querySelectorAll(cardDetails).forEach((detail) => detail.remove());
+    const locale = i18n.locale;
+    const chinese = /^zh\b/i.test(locale);
+    const kebab = row.querySelector('[data-testid^="sidebar-workspace-kebab-"]');
+    if (kebab instanceof HTMLElement) {
+      const action = document.createElement("button");
+      action.type = "button";
+      action.setAttribute("data-mineral-card-action", "");
+      action.setAttribute("aria-label", chinese ? "工作区操作" : "Workspace actions");
+      action.setAttribute("aria-haspopup", "menu");
+      action.textContent = "⋯";
+      action.addEventListener("click", () => {
+        if (!row.isConnected) return;
+        const rect = action.getBoundingClientRect();
+        row.dispatchEvent(new MouseEvent("contextmenu", {
+          bubbles: true,
+          cancelable: true,
+          button: 2,
+          clientX: rect.left + rect.width / 2,
+          clientY: rect.bottom,
+        }));
+      });
+      cardTitle.after(action);
+    }
+
+    try {
+      const workspace = await paseo.workspaces.ref({ kind: "workspace", key, hostId, id }).refresh();
+      if (!workspace || workspace.name !== name || stopped || !card.isConnected || requests.get(card) !== key) return;
+
+      const folderValue = card.querySelector('[data-testid="hover-card-workspace-cwd"]');
+      const branchValue = card.querySelector('[data-testid="hover-card-workspace-branch"]');
+      const folder = folderValue?.parentElement;
+      setWorkspaceCardCopyHint(folderValue, workspace.workspaceDirectory);
+      setWorkspaceCardCopyHint(branchValue, workspace.gitRuntime?.currentBranch ?? branchValue?.textContent);
+      const remote = workspace.gitRuntime?.remoteUrl;
+      const repoUrl = remote && URL.canParse(remote) ? new URL(remote) : null;
+      const hasWebRemote = repoUrl?.protocol === "https:" && !repoUrl.username && !repoUrl.password;
+      const project = hasWebRemote ? document.createElement("a") : document.createElement("span");
+      if (project instanceof HTMLAnchorElement && repoUrl) {
+        repoUrl.pathname = repoUrl.pathname.replace(/\.git$/, "");
+        repoUrl.search = "";
+        repoUrl.hash = "";
+        project.href = repoUrl.href;
+        project.target = "_blank";
+        project.rel = "noopener noreferrer";
+      }
+      const repository = hasWebRemote ? repoUrl.pathname.replace(/^\/+|\/+$/g, "") : "";
+      project.textContent = workspace.projectCustomName || repository || workspace.projectDisplayName;
+      if (repository && repoUrl) project.title = `${repoUrl.hostname}/${repository}`;
+      const projectLabel = workspace.projectKind === "git" ? (chinese ? "仓库" : "Repository") : (chinese ? "项目" : "Project");
+      const firstRows = document.createDocumentFragment();
+      firstRows.append(makeCardDetail("project", projectLabel, project, folder?.querySelector("svg")));
+
+      const createdAt = Date.parse(workspace.createdAt ?? "");
+      if (Number.isFinite(createdAt)) {
+        const timestamp = document.createElement("time");
+        timestamp.dateTime = new Date(createdAt).toISOString();
+        timestamp.title = new Intl.DateTimeFormat(locale, { dateStyle: "medium", timeStyle: "short" }).format(createdAt);
+        const minutes = (createdAt - Date.now()) / 60_000;
+        const hours = minutes / 60;
+        const relative = new Intl.RelativeTimeFormat(locale, { numeric: "auto", style: "short" });
+        timestamp.textContent = Math.abs(minutes) < 60
+          ? relative.format(Math.trunc(minutes), "minute")
+          : Math.abs(hours) < 24
+            ? relative.format(Math.trunc(hours), "hour")
+            : relative.format(Math.trunc(hours / 24), "day");
+        firstRows.append(makeCardDetail("created", chinese ? "创建于" : "Created", timestamp));
+      }
+      cardTitle.parentElement?.after(firstRows);
+
+      const target = workspace.githubRuntime?.pullRequest?.baseRefName;
+      if (target) {
+        const value = document.createElement("span");
+        value.textContent = target;
+        const branchIcon = branchValue?.parentElement?.querySelector("svg");
+        const detail = makeCardDetail("target", chinese ? "PR 目标分支" : "PR target", value, branchIcon);
+        card.insertBefore(detail, folder ?? null);
+      }
+    } catch {
+      // The native hover card remains usable if a host disconnects during lookup.
+    }
+  };
+
+  const observer = new MutationObserver((records) => {
+    if (!anchor?.isConnected) return;
+    for (const record of records) {
+      record.addedNodes.forEach((node) => {
+        if (!(node instanceof Element)) return;
+        const card = node.matches(workspaceCardSelector) ? node : node.querySelector(workspaceCardSelector);
+        if (card) void addDetails(card);
+      });
+    }
+  });
+  document.addEventListener("pointerover", rememberAnchor, true);
+  document.addEventListener("focusin", rememberAnchor, true);
+  observer.observe(document.body, { childList: true, subtree: true });
+
+  return () => {
+    stopped = true;
+    observer.disconnect();
+    document.removeEventListener("pointerover", rememberAnchor, true);
+    document.removeEventListener("focusin", rememberAnchor, true);
+    document.querySelectorAll(cardDetails).forEach((detail) => detail.remove());
+    document.querySelectorAll(`[${copyHintAttribute}]`).forEach((element) => {
+      const attribute = element.getAttribute(copyHintAttribute);
+      if (attribute) element.removeAttribute(attribute);
+      element.removeAttribute(copyHintAttribute);
+    });
+  };
+}
+
+function setWorkspaceCardCopyHint(value: Element | null, fullText?: string | null): void {
+  const button = value?.parentElement;
+  if (!button || !fullText) return;
+  for (const attribute of ["title", "aria-description"]) {
+    const target = attribute === "title" ? value : button;
+    if (!target || target.hasAttribute(attribute)) continue;
+    target.setAttribute(attribute, fullText);
+    target.setAttribute(copyHintAttribute, attribute);
+  }
+}
+
+function makeCardDetail(kind: string, label: string, value: HTMLElement, icon?: SVGElement | null): HTMLElement {
+  const row = document.createElement("div");
+  row.dataset.mineralCardDetail = kind;
+  const leading = document.createElement("span");
+  leading.setAttribute("aria-hidden", "true");
+  if (icon) leading.append(icon.cloneNode(true));
+  const caption = document.createElement("span");
+  caption.textContent = label;
+  if (!value.title) value.title = value.textContent ?? "";
+  row.append(leading, caption, value);
+  return row;
 }

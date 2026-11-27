@@ -1,8 +1,16 @@
 {
   "id": "paseo-mineral-light",
   "name": "Mineral Light",
-  "description": "A light Paseo theme with warm neutral surfaces and desktop workspace styling.",
+  "description": "A warm light theme with workspace styling and a fixed chat layout for Paseo.",
   "requirements": {
-    "paseo": ">=0.17.4 <0.18.0"
-  }
+    "paseo": ">=0.16.0 <0.18.0"
+  },
+  "build": [
+    [
+      "npm",
+      "ci",
+      "--omit=dev",
+      "--ignore-scripts"
+    ]
+  ]
 }

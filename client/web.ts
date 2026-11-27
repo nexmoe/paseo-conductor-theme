@@ -20,6 +20,8 @@ const tab = `${tabs} ${tabSelector}`;
 const sidebarActions = '[data-testid="sidebar-nav-scroll"] :is([data-testid="sidebar-global-new-workspace"], [data-testid="sidebar-sessions"], [data-testid="sidebar-search"], [data-testid="sidebar-schedules"])';
 const explorer = '[data-testid="workspace-explorer-sidebar"]';
 const explorerToggle = '[data-testid="workspace-explorer-toggle"][aria-expanded]';
+const explorerDock = `[id^="file-explorer-gesture-host-"]:has(${explorer})`;
+const openExplorerDock = `${explorerDock}:has([data-testid="workspace-explorer-sidebar-resize-handle"])`;
 // macOS renders the toggle in a separate titlebar slot, outside both toolbars.
 const explorerTitlebarSlot = `div:has(> ${explorerToggle}):not(${header} *, ${explorer} *)`;
 const explorerTabs = `${explorer} ${tabs}`;
@@ -64,6 +66,7 @@ const toolbarHeight = 40;
 const headerControlHeight = 23;
 const headerControlGutter = (toolbarHeight - 1 - headerControlHeight) / 2;
 const headerControlBorder = "#e7e7e7";
+const workspaceToolbarInset = 4;
 
 export function installWorkspaceStyles(client: PluginClientContext): () => void {
   if (Platform.OS !== "web" || typeof document === "undefined") return () => {};
@@ -80,6 +83,36 @@ export function installWorkspaceStyles(client: PluginClientContext): () => void 
       ${menuStyles}
       ${workspaceCardStyles}
       ${turnFooterStyles}
+
+      [data-testid="composer-diff-stat-pill"] {
+        display: none !important;
+      }
+
+      @supports (flex-basis: calc-size(auto, size)) and (transition-behavior: allow-discrete) {
+        @media (min-width: 768px) and (prefers-reduced-motion: no-preference) {
+          ${explorerDock} {
+            --mineral-explorer-duration: 200ms;
+            --mineral-explorer-easing: cubic-bezier(0.4, 0, 0.4, 1);
+            flex-basis: 0px;
+            min-inline-size: 0;
+            transition:
+              flex-basis var(--mineral-explorer-duration) var(--mineral-explorer-easing),
+              display var(--mineral-explorer-duration) allow-discrete;
+          }
+
+          /* Paseo retains the dock when hidden. Its own width remains the open flex basis. */
+          ${openExplorerDock} {
+            --mineral-explorer-duration: 240ms;
+            --mineral-explorer-easing: cubic-bezier(0.22, 1, 0.36, 1);
+            flex-basis: calc-size(auto, size);
+          }
+
+          @starting-style {
+            ${openExplorerDock} { flex-basis: 0px; }
+          }
+        }
+      }
+
       ${isDesktop ? `
       ${statusStyles}
       ${modelPickerStyles}
@@ -130,6 +163,14 @@ export function installWorkspaceStyles(client: PluginClientContext): () => void 
         max-inline-size: 100%;
       }
 
+      ${headerRow} > div:has(${title}) {
+        margin-inline-start: ${workspaceToolbarInset}px;
+      }
+
+      ${headerRow} > div:last-child:not(:has(${title})) {
+        margin-inline-end: ${workspaceToolbarInset}px;
+      }
+
       ${headerRow}:has(${headerPrimary}) {
         padding-inline-end: ${headerControlGutter}px !important;
       }
@@ -175,6 +216,10 @@ export function installWorkspaceStyles(client: PluginClientContext): () => void 
       ${workspaceTabs},
       div:has(> ${workspaceTabs}) {
         background-color: ${palette.background} !important;
+      }
+
+      ${workspaceTabs} {
+        padding-inline: ${workspaceToolbarInset}px;
       }
 
       ${tab} {

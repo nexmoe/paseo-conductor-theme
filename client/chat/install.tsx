@@ -2,6 +2,7 @@ import type { PluginTimelineData } from "@getpaseo/plugin";
 import type { PluginClientContext } from "@getpaseo/plugin/client";
 import { copyText, useToast, type ToastApi } from "@getpaseo/plugin/client/ui";
 import { useEffect } from "react";
+import { Platform } from "react-native";
 import { renderDiagram } from "../../shared/diagram";
 import { recapSchema } from "../../shared/recap";
 import { clearImageCache } from "./images";
@@ -56,8 +57,11 @@ export function installChat(client: PluginClientContext) {
         ),
       )
       .catch((error: unknown) => console.warn("[mineral-light] Provider list unavailable for the model selector", error));
-  void loadProviders();
-  const unsubscribeProviders = client.paseo.providers.subscribe(() => void loadProviders());
+  let unsubscribeProviders: (() => void) | undefined;
+  if (Platform.OS === "web") {
+    void loadProviders();
+    unsubscribeProviders = client.paseo.providers.subscribe(() => void loadProviders());
+  }
 
   // Round-trip through JSON so optional fields left undefined never reach the host as non-JSON.
   const one = (kind: string, data: object) => ({
@@ -213,7 +217,7 @@ export function installChat(client: PluginClientContext) {
   const addCommands = () => {
     removeCommands.forEach((r) => void r());
     removeCommands = [
-      ...([["previous-prompt", t("command.previousPrompt"), -1], ["next-prompt", t("command.nextPrompt"), 1]] as const).map(([id, title, direction]) =>
+      ...(Platform.OS === "web" ? [["previous-prompt", t("command.previousPrompt"), -1], ["next-prompt", t("command.nextPrompt"), 1]] as const : []).map(([id, title, direction]) =>
         client.addCommandCenterItem({ id, title, icon: direction < 0 ? "ArrowUpToLine" : "ArrowDownToLine", keywords: ["jump", "message"], context: "agent", onSelect: () => jumpToPrompt(direction) }),
       ),
       client.addCommandCenterItem({
@@ -248,6 +252,7 @@ export function installChat(client: PluginClientContext) {
   client.addComposerItem({ id: "chat-toast", Component: ToastLender });
   return () => {
     stopped = true;
+    unsubscribeProviders?.();
     clearImageCache();
     unsetCompact();
     unfollowLocale();

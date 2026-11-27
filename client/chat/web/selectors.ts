@@ -27,6 +27,8 @@ export const TASK_BOX = `${DOC_MD} li > span > input[type="checkbox"]`;
 export const ADMONITION = `${DOC_MD} .enrm-admonition`;
 // Fences that name a language (```ts); Paseo leaves the attribute off otherwise.
 export const LANG = '[data-paseo-markdown-language]:not([data-paseo-markdown-language=""])';
+export const MERMAID_SOURCE = `${md("pre")}[data-paseo-markdown-language="mermaid"]`;
+export const MERMAID_VIEWPORT = ':is([data-testid="mermaid-viewport"], [data-testid="mermaid-fullscreen-viewport"])';
 export const SLASH = '[data-testid="composer-autocomplete-popover"]';
 export const SLASH_GLIDE_MS = 140;
 export const CHIP = ':is([data-testid="combined-model-selector"], [data-testid="agent-thinking-selector"], [data-testid="mode-control"])';

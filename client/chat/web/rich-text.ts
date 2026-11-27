@@ -4,7 +4,7 @@ import { t } from "../i18n";
 import { within, type DomElement, type WebDocument } from "./dom";
 import { icon } from "./icons";
 import { redrawDiagram } from "./mermaid";
-import { ADMONITION, LANG, md, DOC, TASK_BOX } from "./selectors";
+import { ADMONITION, LANG, md, DOC, MERMAID_SOURCE, TASK_BOX } from "./selectors";
 
 declare const document: WebDocument;
 
@@ -24,14 +24,16 @@ export function markBlocks(roots: DomElement[]) {
     box.setAttribute("data-cp-callout", kind[0]);
     head.setAttribute("data-cp-callout-head", "");
   }
-  for (const pre of find('[data-paseo-markdown-language="mermaid"]')) {
+  for (const pre of find(MERMAID_SOURCE)) {
     const box = pre.parentElement;
     if (!box || box.querySelector(":scope > [data-cp-redraw]")) continue;
     const button = document.createElement("button");
+    button.setAttribute("type", "button");
     button.setAttribute("data-cp-redraw", "");
     button.setAttribute("aria-label", t("web.redrawDiagram"));
     button.setAttribute("title", t("web.redrawDiagram"));
     button.addEventListener("click", () => redrawDiagram(box, button));
+    box.setAttribute("data-cp-diagram-source", "");
     box.appendChild(button);
   }
 }
@@ -56,6 +58,7 @@ ${DOC} button[aria-label="Copy code"] { opacity: 0.35; transition: opacity 120ms
 ${DOC} ${md("pre")}:hover button[aria-label="Copy code"] { opacity: 1; }
 ${DOC} ${md("pre")}${LANG}::before { content: attr(data-paseo-markdown-language); position: absolute; top: 11px; right: 38px; font-family: var(--cp-mono); font-size: 11px; line-height: 16px; color: var(--cp-muted); opacity: 0.6; transition: opacity 120ms; }
 ${DOC} ${md("pre")}${LANG}:hover::before { opacity: 1; }
+${DOC} [data-cp-diagram-source] > ${MERMAID_SOURCE}::before { left: 14px; right: auto; }
 
 /* Callouts and task boxes are Paseo's own; markBlocks tags a callout's kind. */
 

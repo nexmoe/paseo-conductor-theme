@@ -65,7 +65,7 @@ export default function contribute(server: PluginServerContext) {
     ]);
     if (!timeline.length) return;
     const data = recapData(timeline, event.agent.cwd, await changedFiles(start, end, event.agent.cwd));
-    if (!data) return;
+    if (!data?.files.length) return;
     const lastReply = timeline.findLast((item) => item.type === "assistant_message" && item.messageId);
     const lastPrompt = timeline.findLast((item) => item.type === "user_message" && item.messageId);
     const afterMessageId = lastReply?.type === "assistant_message"

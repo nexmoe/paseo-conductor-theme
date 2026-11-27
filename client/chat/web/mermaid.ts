@@ -3,6 +3,7 @@ import { t } from "../i18n";
 import { findInAppScripts } from "./app-script";
 import { darker, isDark, mix } from "./color";
 import type { DomElement, KeyEvent, MessageListener, WebDocument } from "./dom";
+import { md, MERMAID_SOURCE } from "./selectors";
 
 declare const document: WebDocument;
 declare const window: { addEventListener(type: "message", listener: MessageListener): void; removeEventListener(type: "message", listener: MessageListener): void };
@@ -41,7 +42,7 @@ export const redrawDiagrams = () => rethemeMermaid?.();
 
 // Pele (pele.run) draws the same mermaid source as SVG, in a fraction of mermaid's size. It runs on the daemon (so clients,
 // phones included, don't carry it): the frame Paseo makes only forwards each render request here, this asks the
-// daemon, and the frame shows the SVG that comes back. The drawing names its own font, one the frame's system has.
+// daemon, and the frame shows the SVG that comes back in Pele's default style.
 type DiagramRenderer = (source: string) => Promise<{ svg: string; width: number; height: number } | null>;
 /** Pele's render function, and whether new and redrawn diagrams should use it. */
 export interface PeleDiagrams {
@@ -51,22 +52,19 @@ export interface PeleDiagrams {
 // Each reply echoes its request, so overlapping requests (a replay beside Paseo's own) can't mislabel a drawing.
 // The script runs by nonce, so markup in a drawing can't run handlers even if Pele let some through.
 const PELE_DOC = `<!doctype html><html><head><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'nonce-cp-pele'; style-src 'unsafe-inline'; img-src data: blob:">
-<style>html,body{margin:0;height:100%;background:transparent}#d,#d>svg{display:block;width:100%;height:100%}</style><style id="t"></style></head><body><div id="d"></div><script nonce="cp-pele">
-const d = document.getElementById("d"), t = document.getElementById("t");
+<style>html,body{margin:0;height:100%}#d{height:100%}#d>svg{display:block;width:100%;height:100%!important;background:var(--pele-bg,#fff)}</style></head><body><div id="d"></div><script nonce="cp-pele">
+const d = document.getElementById("d");
 addEventListener("message", ({ source, data: m }) => {
   if (source !== parent || !m) return;
   if (m.type === "render") parent.postMessage({ type: "cp-pele-render", revision: m.revision, source: m.source, colorScheme: m.colorScheme }, "*");
-  else if (m.type === "cp-pele-theme") t.textContent = m.css;
   else if (m.type === "cp-pele-svg") {
     if (typeof m.svg !== "string") return parent.postMessage({ type: "renderError", revision: m.revision }, "*");
-    t.textContent = m.css;
     d.innerHTML = m.svg;
     for (const revision of m.revisions || [m.revision]) parent.postMessage({ type: "rendered", revision, source: m.source, colorScheme: m.colorScheme, width: m.width, height: m.height }, "*");
   }
 });
 parent.postMessage({ type: "bridgeReady" }, "*");
 <\/script></body></html>`;
-let peleCss = "";
 // The last mermaid document Paseo gave a diagram frame, for the dashboard's preview.
 let paseoMermaidDoc = "";
 
@@ -143,26 +141,6 @@ export function seriesFrom(accent: string) {
     const { data } = ctx.getImageData(0, 0, 1, 1);
     return `#${[data[0], data[1], data[2]].map((v) => v!.toString(16).padStart(2, "0")).join("")}`;
   });
-}
-
-/** Pele's variables in the app's colors, matching the mermaid theme below. */
-function peleCssFrom(c: DiagramColors, series: string[]) {
-  const sunken = darker(c.surface0);
-  const vars = {
-    bg: sunken,
-    fg: c.foreground,
-    muted: c.foregroundMuted,
-    line: c.foregroundMuted,
-    surface: c.surface1,
-    "surface-alt": mix(sunken, c.surface1, 0.4),
-    border: c.border,
-    accent: c.accent,
-    critical: c.statusDanger,
-    error: c.statusDanger,
-    ...Object.fromEntries(series.map((h, i) => [`series-${i + 1}`, h])),
-    radius: "6px",
-  };
-  return `.pele{${Object.entries(vars).map(([k, v]) => `--pele-${k}:${v}`).join(";")}}`;
 }
 
 /** Mermaid's "base" theme in the app's colors: raised nodes with a 1px border, thin muted edges, accent-tinted notes. */
@@ -266,7 +244,7 @@ export function themeMermaid(enabled: () => boolean, pele?: PeleDiagrams) {
       void pele
         .render(d.source)
         .then(
-          (r) => (r ? { ...request, type: "cp-pele-svg", ...r, css: peleCss } : { ...request, type: "cp-pele-svg" }),
+          (r) => ({ ...request, type: "cp-pele-svg", ...r }),
           (error: unknown) => {
             console.warn("[chat-polish] Pele couldn't draw a diagram", error);
             return { ...request, type: "cp-pele-svg" };
@@ -294,11 +272,7 @@ export function themeMermaid(enabled: () => boolean, pele?: PeleDiagrams) {
       const srcdoc = frame.getAttribute("srcdoc");
       if (!srcdoc) continue;
       const isPele = srcdoc === PELE_DOC;
-      if (isPele && usePele()) {
-        // Pele's colors are CSS variables, so its frames take new ones without reloading.
-        (win as Frame).postMessage({ type: "cp-pele-theme", css: peleCss }, "*");
-        continue;
-      }
+      if (isPele && usePele()) continue;
       // Mermaid frames keep their theme while the restyle is off, as before.
       if (!isPele && !usePele() && (!enabled() || srcdoc.includes(mermaidTheme))) continue;
       // Setting the document runs it through the swap and theme above.
@@ -320,7 +294,7 @@ export function themeMermaid(enabled: () => boolean, pele?: PeleDiagrams) {
   const claim = async (win: Frame, text: string, revisions: number[]) => {
     const drawn = await pele?.render(text).catch(() => null);
     if (!drawn) return false;
-    for (const source of [text, `${text}\n`]) for (const colorScheme of ["dark", "light"]) win.postMessage({ type: "cp-pele-svg", revisions, source, colorScheme, ...drawn, css: peleCss }, "*");
+    for (const source of [text, `${text}\n`]) for (const colorScheme of ["dark", "light"]) win.postMessage({ type: "cp-pele-svg", revisions, source, colorScheme, ...drawn }, "*");
     return true;
   };
   // Each redrawn block's viewport and its source, for the full screen viewer it opens.
@@ -348,13 +322,11 @@ export function themeMermaid(enabled: () => boolean, pele?: PeleDiagrams) {
   };
 }
 
-/** Diagrams in the app theme's colors from now on; those on screen redraw when the colors change. */
+/** Paseo's Mermaid diagrams in the app theme's colors; those on screen redraw when the colors change. */
 export function setDiagramColors(c: DiagramColors) {
   const series = seriesFrom(c.accent);
-  const css = peleCssFrom(c, series);
   const theme = mermaidThemeFrom(c, series);
-  if (theme === mermaidTheme && css === peleCss) return;
-  peleCss = css;
+  if (theme === mermaidTheme) return;
   mermaidTheme = theme;
   rethemeMermaid?.();
 }
@@ -366,7 +338,7 @@ export function setDiagramColors(c: DiagramColors) {
  * If Paseo doesn't take it, the drawing shows in a card of the plugin's own over the source.
  */
 export function redrawDiagram(box: DomElement, button: DomElement) {
-  const source = (box.querySelector('[data-paseo-markdown-language="mermaid"] > div:first-child')?.textContent ?? "").replace(/\n$/, "");
+  const source = (box.querySelector(`:scope > ${MERMAID_SOURCE} > ${md("code")}`)?.textContent ?? "").replace(/\n$/, "");
   box.querySelector(":scope > [data-cp-redraw-card]")?.remove();
   button.setAttribute("data-cp-redraw", "");
   button.setAttribute("title", t("web.redrawDiagram"));

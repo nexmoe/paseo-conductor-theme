@@ -96,6 +96,9 @@ function makeStyles(c: Colors, a: HostAppearance) {
     more: { flexDirection: "row", alignItems: "center", gap: 4, paddingHorizontal: 16, paddingBottom: 12, paddingTop: 4 },
     moreText: { ...ui, color: c.foregroundMuted, fontSize: body - 2, fontWeight: "500" },
     hairline: { flex: 1, height: 1, backgroundColor: rule },
+    recapChip: { alignSelf: "flex-start", maxWidth: "100%", minHeight: 28, flexDirection: "row", alignItems: "center", gap: 6, borderRadius: 5, borderWidth: 1, borderColor: rule, paddingHorizontal: 8, paddingVertical: 4 },
+    recapFile: { ...ui, flexShrink: 1, color: c.foregroundMuted, fontSize: body - 1 },
+    recapTypeScript: { width: 13, height: 13, borderRadius: 1, textAlign: "center", backgroundColor: "#155dfb", color: "#fff", fontSize: 8, lineHeight: 13, fontWeight: "700" },
   });
 }
 
@@ -1094,103 +1097,45 @@ export function ImagesItem({ item, theme }: PluginTimelineItemProps<z.output<typ
   );
 }
 
-/** GitHub-style diffstat: five squares split between added and removed, at least one for any removal. */
-export function Diffstat({ added, removed, theme }: { added: number; removed: number; theme: PluginTheme }) {
-  const c = theme.colors;
-  const total = added + removed;
-  const plus = total ? Math.round((5 * added) / total) : 0;
-  const minus = total ? Math.min(5 - plus, Math.max(removed ? 1 : 0, Math.round((5 * removed) / total))) : 0;
-  return (
-    <View style={{ flexDirection: "row", gap: 2 }}>
-      {[0, 1, 2, 3, 4].map((i) => (
-        <View key={i} style={{ width: 7, height: 7, borderRadius: 1.5, backgroundColor: i < plus ? c.statusSuccess : i < plus + minus ? c.statusDanger : c.surface2, opacity: i < plus + minus ? 0.85 : 1 }} />
-      ))}
-    </View>
-  );
+/** Supplies the web turn footer and renders the file chip on native clients. */
+export function RecapItem({ item, theme }: PluginTimelineItemProps<Recap>) {
+  const { files, afterMessageId } = item.data;
+  if (Platform.OS === "web") {
+    return <View style={{ display: "none" }} {...({ dataSet: { mineralRecap: JSON.stringify({ files }), mineralRecapAfter: afterMessageId } } as object)} />;
+  }
+  return files.length ? <NativeTurnFiles files={files} theme={theme} /> : null;
 }
 
-/** The daemon's recap after a turn, set like the turn footer under it: files with +/− and a diffstat, commands, failures. Opens to the file list. */
-export function RecapItem({ item, theme }: PluginTimelineItemProps<Recap>) {
+function NativeTurnFiles({ files, theme }: { files: Recap["files"]; theme: PluginTheme }) {
   const s = useStyles(theme);
   const c = theme.colors;
-  const t = useT();
-  const { files, commands, failed } = item.data;
-  const hasDetails = files.length > 0 || failed.length > 0;
-  const [open, toggle] = useDisclosure(false);
-  const [hovered, setHovered] = useState(false);
-  const added = files.reduce((n, f) => n + f.added, 0);
-  const removed = files.reduce((n, f) => n + f.removed, 0);
-  const text = [s.meta, { marginLeft: 0, fontSize: 12 }];
-  const mono = [s.code, { fontSize: 12, lineHeight: 18 }];
-  const dot = <View style={{ width: 6, height: 6, borderRadius: 3, backgroundColor: c.statusDanger }} />;
-  const parts: ReactNode[] = [];
-  if (files.length)
-    parts.push(
-      <View key="files" style={{ flexDirection: "row", alignItems: "center", gap: 6 }}>
-        <Text style={[text, { color: c.foreground }]}>{t("chat.fileCount", { n: files.length })}</Text>
-        {added ? <Text {...PMONO} style={[mono, { color: c.statusSuccess }]}>+{added}</Text> : null}
-        {removed ? <Text {...PMONO} style={[mono, { color: c.statusDanger }]}>−{removed}</Text> : null}
-        <Diffstat added={added} removed={removed} theme={theme} />
-      </View>,
-    );
-  if (commands) parts.push(<Text key="commands" style={text}>{t("chat.commandCount", { n: commands })}</Text>);
-  if (failed.length)
-    parts.push(
-      <View key="failed" style={{ flexDirection: "row", alignItems: "center", gap: 5 }}>
-        {dot}
-        <Text style={[text, { color: c.statusDanger }]}>{t("chat.failedCount", { n: failed.length })}</Text>
-      </View>,
-    );
+  const [selected, setSelected] = useState<string>();
   return (
-    <View
-      {...(Platform.OS === "web" && files.length ? ({ dataSet: { mineralRecap: JSON.stringify(item.data), mineralRecapAfter: item.data.afterMessageId } } as object) : {})}
-      style={{ marginVertical: -3 }}
-    >
-      <Pressable
-        disabled={!hasDetails}
-        onPress={hasDetails ? toggle : undefined}
-        onHoverIn={() => setHovered(true)}
-        onHoverOut={() => setHovered(false)}
-        accessibilityRole={hasDetails ? "button" : undefined}
-        accessibilityState={hasDetails ? { expanded: open } : undefined}
-        style={{ flexDirection: "row", alignItems: "center", gap: 8, minHeight: 26, alignSelf: "flex-start", opacity: hovered || open ? 1 : 0.85 }}
-      >
-        <View style={s.slot}>
-          <Icon name="FileDiff" size={14} color={c.foregroundMuted} />
-        </View>
-        {parts.flatMap((part, i) => (i ? [<Text key={`dot${i}`} style={text}>·</Text>, part] : [part]))}
-        {hasDetails ? <Icon name={open ? "ChevronDown" : "ChevronRight"} size={12} color={c.foregroundMuted} /> : null}
-      </Pressable>
-      {open ? (
-        <FadeIn style={{ paddingLeft: 9, marginTop: 4 }}>
-          <View style={{ borderLeftWidth: 1, borderLeftColor: alpha(c.border, 0.6), paddingLeft: 14, paddingVertical: 2 }}>
-            {files.map((f) => {
-              const cut = f.path.lastIndexOf("/") + 1;
-              return (
-                <View key={f.path} style={{ flexDirection: "row", alignItems: "center", gap: 10, minHeight: 26 }}>
-                  <Text {...PMONO} numberOfLines={1} ellipsizeMode="head" style={[mono, { flexShrink: 1 }]} selectable>
-                    <Text style={{ color: c.foregroundMuted }}>{f.path.slice(0, cut)}</Text>
-                    {f.path.slice(cut)}
-                  </Text>
-                  <View style={{ flex: 1 }} />
-                  <View style={{ flexDirection: "row", justifyContent: "flex-end", gap: 6, minWidth: 76 }}>
-                    {f.added ? <Text {...PMONO} style={[mono, { color: c.statusSuccess }]}>+{f.added}</Text> : null}
-                    {f.removed ? <Text {...PMONO} style={[mono, { color: c.statusDanger }]}>−{f.removed}</Text> : null}
-                  </View>
-                  <Diffstat added={f.added} removed={f.removed} theme={theme} />
-                </View>
-              );
-            })}
-            {failed.map((f, i) => (
-              <View key={i} style={{ flexDirection: "row", alignItems: "center", gap: 8, minHeight: 26 }}>
-                {dot}
-                <Text {...PMONO} numberOfLines={1} style={[mono, { flexShrink: 1 }]} selectable>
-                  {f.command}
-                </Text>
-                {f.exit ? <Text {...PMONO} numberOfLines={1} style={[mono, { flexShrink: 0, color: c.statusDanger }]}>{t("chat.exitCode", { code: f.exit })}</Text> : null}
-              </View>
-            ))}
-          </View>
+    <View style={{ marginVertical: -3 }}>
+      <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 6 }}>
+        {files.map(({ path, added, removed }) => {
+          const open = selected === path;
+          return (
+            <Pressable
+              key={path}
+              onPress={() => setSelected(open ? undefined : path)}
+              accessibilityRole="button"
+              accessibilityState={{ expanded: open }}
+              hitSlop={3}
+              style={({ pressed }) => [s.recapChip, (pressed || open) && { backgroundColor: c.surface2 }]}
+            >
+              {/\.tsx?$/i.test(path) ? <Text style={s.recapTypeScript} accessible={false}>TS</Text>
+                : <Icon name={/\.(avif|gif|jpe?g|png|svg|webp)$/i.test(path) ? "FileImage" : "FileText"} size={14} color={c.statusSuccess} />}
+              <Text numberOfLines={1} ellipsizeMode="middle" style={s.recapFile}>{path.split(/[\\/]/).pop()}</Text>
+              <Text {...PMONO} style={[s.code, { color: c.statusSuccess }]}>+{added}</Text>
+              <Text {...PMONO} style={[s.code, { color: c.statusDanger }]}>-{removed}</Text>
+            </Pressable>
+          );
+        })}
+      </View>
+      {selected !== undefined ? (
+        <FadeIn style={{ marginTop: 4, paddingLeft: 9 }}>
+          <Text {...PMONO} style={s.code} selectable>{selected}</Text>
         </FadeIn>
       ) : null}
     </View>

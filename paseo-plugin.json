@@ -3,7 +3,7 @@
   "name": "Mineral Light",
   "description": "A warm light theme with workspace styling and a fixed chat layout for Paseo.",
   "requirements": {
-    "paseo": ">=0.16.0 <0.18.0"
+    "paseo": ">=0.16.0 <0.19.0"
   },
   "build": [
     [

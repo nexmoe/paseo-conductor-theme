@@ -33,8 +33,6 @@ const PARTS: Array<[string, (el: DomElement) => DomElement | null | undefined, s
   ['[data-testid="turn-footer"]', (el) => el, "footer-gap"],
   // The plan card shows the same question; it has its own styles.
   ['[data-testid="permission-request-question"]', (el) => (el.parentElement?.parentElement?.getAttribute("data-testid") === "permission-plan-card" ? null : el.parentElement), "permission"],
-  // Paseo's "View diagram" button, the sibling after a diagram's source block.
-  ['[data-paseo-markdown-language="mermaid"]', (el) => el.nextElementSibling, "diagram-toggle"],
   [CHIP, (el) => el, "chip"],
   // A queued message: the card around its text and its edit / send-now buttons.
   ['button[aria-label="Edit queued message"]', (el) => el.parentElement?.parentElement, "queued"],

@@ -127,7 +127,10 @@ export function restyleNative(pele: PeleDiagrams) {
     document.removeEventListener("pointerover", notePointer, true);
     dropGhost(false);
     for (const el of Array.from(document.querySelectorAll("[data-cp-rail], [data-cp-tip], [data-cp-hint], [data-cp-redraw], [data-cp-redraw-card], [data-cp-diagram-full]"))) el.remove();
-    for (const el of Array.from(document.querySelectorAll("[data-cp-redrawn]"))) el.removeAttribute("data-cp-redrawn");
+    for (const el of Array.from(document.querySelectorAll("[data-cp-diagram-source]"))) {
+      el.removeAttribute("data-cp-diagram-source");
+      el.removeAttribute("data-cp-redrawn");
+    }
   };
   const stop = watchDom({
     added: (roots) => {

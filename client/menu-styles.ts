@@ -17,7 +17,8 @@ export const menuStyles = `
     padding: 0 !important;
     background-color: ${palette.background} !important;
     border: 1px solid ${palette.border} !important;
-    border-radius: 11px !important;
+    border-radius: 8px !important;
+    corner-shape: round !important;
     box-shadow: 0 1px 2px rgb(44 40 38 / 12%), 0 3px 6px rgb(44 40 38 / 11%) !important;
   }
 
@@ -31,7 +32,8 @@ export const menuStyles = `
     margin-inline: 4px !important;
     padding: 4px 8px !important;
     gap: 8px !important;
-    border-radius: 8px !important;
+    border-radius: 6px !important;
+    corner-shape: round !important;
   }
 
   ${menuItem} > :nth-child(1 of :has(> [dir])) > [dir]:first-child {

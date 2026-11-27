@@ -7,6 +7,8 @@ const chat = '[data-testid="agent-chat-scroll"]';
 const row = '[data-history-row-id]';
 const reply = '[data-testid="assistant-message"]';
 const prompt = '[data-testid="user-message"]';
+const workingTurn = '[data-testid="turn-working-indicator"]';
+const olderTurnRow = `${row}:has(~ ${row} :is(${prompt}, ${turnFooter}))`;
 const recapSource = "[data-mineral-recap]";
 const timingLabel = '[data-testid="turn-footer-timing-label"]';
 const more = '[data-testid="assistant-fork-menu-trigger"]';
@@ -22,13 +24,15 @@ const turnMenuContent = "[data-mineral-turn-menu-content]";
 const rewind = '[data-testid="rewind-menu-trigger"]';
 const forkMenu = ':is([data-testid="assistant-fork-menu-content"], [data-testid="assistant-fork-menu-content-content"])';
 const styledMenu = `:root ${forkMenu}${turnMenu}:is([data-menu-surface="true"], [data-testid])`;
+const styledMenuItem = `${styledMenu} ${turnMenuItem}[data-menu-item="true"][role="menuitem"]`;
 const turnActions = "[data-mineral-turn-actions]";
 const turnTiming = "[data-mineral-turn-timing]";
 const originalTiming = "[data-mineral-host-timing]";
+const filesGroup = "[data-mineral-turn-file-chips]";
 const filesButton = "[data-mineral-turn-files]";
 const filesPanel = "[data-mineral-turn-file-list]";
 const resetAction = "[data-mineral-reset-chat]";
-const dockedRecap = "[data-mineral-recap-docked]";
+const recapFilesSchema = recapSchema.pick({ files: true });
 
 const svgNamespace = "http://www.w3.org/2000/svg";
 const documentShape = "M5 2h9l5 5v15H5a1 1 0 0 1-1-1V3a1 1 0 0 1 1-1Zm8 1.5V8h4.5";
@@ -81,11 +85,11 @@ function counts(added: number, removed: number) {
   return [text(`+${added}`, "added"), text(`-${removed}`, "removed")];
 }
 
-function readRecap(raw: string | null) {
+function readRecapFiles(raw: string) {
   if (!raw) return;
   try {
-    const parsed = recapSchema.safeParse(JSON.parse(raw));
-    return parsed.success ? parsed.data : undefined;
+    const parsed = recapFilesSchema.safeParse(JSON.parse(raw));
+    return parsed.success ? parsed.data.files : undefined;
   } catch {
     return undefined;
   }
@@ -93,6 +97,11 @@ function readRecap(raw: string | null) {
 
 const basename = (path: string) => path.split(/[\\/]/).at(-1) ?? path;
 function fileGlyph(path: string) {
+  if (/\.tsx?$/i.test(path)) {
+    const badge = text("TS", "typescript-icon");
+    badge.setAttribute("aria-hidden", "true");
+    return badge;
+  }
   const svg = icon(/\.(avif|gif|jpe?g|png|svg|webp)$/i.test(path) ? pictureLines : documentLines);
   const sheet = document.createElementNS(svgNamespace, "path");
   sheet.setAttribute("d", documentShape);
@@ -106,21 +115,12 @@ function fileGlyph(path: string) {
   return svg;
 }
 
-function makeFilesControl(data: Recap, chinese: boolean, closeOpenPanel: () => void) {
-  const { files } = data;
-  const fileCount = chinese ? `${files.length} 个文件` : `${files.length} ${files.length === 1 ? "file" : "files"}`;
+function makeFilesControl(files: Recap["files"], chinese: boolean) {
   const title = chinese ? "本轮改动" : "Files changed this turn";
-  const button = document.createElement("button");
-  button.type = "button";
-  button.dataset.mineralTurnFiles = "";
-  button.setAttribute("aria-expanded", "false");
-  button.setAttribute("aria-label", `${title} · ${fileCount}`);
-  button.title = files.length === 1 ? files[0]!.path : title;
-  const label = files.length === 1 ? basename(files[0]!.path) : fileCount;
-  button.append(fileGlyph(files.length === 1 ? files[0]!.path : ""), text(label, "filename"), ...counts(
-    files.reduce((sum, file) => sum + file.added, 0),
-    files.reduce((sum, file) => sum + file.removed, 0),
-  ));
+  const group = document.createElement("div");
+  group.dataset.mineralTurnFileChips = "";
+  group.setAttribute("role", "group");
+  group.setAttribute("aria-label", title);
 
   const panel = document.createElement("div");
   panel.dataset.mineralTurnFileList = "";
@@ -128,44 +128,42 @@ function makeFilesControl(data: Recap, chinese: boolean, closeOpenPanel: () => v
   panel.setAttribute("role", "region");
   panel.setAttribute("aria-label", title);
   const list = document.createElement("ul");
-  for (const file of files) {
+  let anchor: HTMLButtonElement | undefined;
+  const buttons = files.map((file) => {
+    const button = document.createElement("button");
+    button.type = "button";
+    button.dataset.mineralTurnFiles = "";
+    button.title = file.path;
+    button.setAttribute("aria-expanded", "false");
+    button.popoverTargetElement = panel;
+    button.append(fileGlyph(file.path), text(basename(file.path), "filename"), ...counts(file.added, file.removed));
+    button.addEventListener("click", () => { anchor = button; });
+    group.append(button);
+
     const entry = document.createElement("li");
     const filename = text(file.path, "filename");
     filename.title = file.path;
     entry.append(fileGlyph(file.path), filename, ...counts(file.added, file.removed));
     list.append(entry);
-  }
+    return button;
+  });
   panel.append(list);
-  if (data.commands) {
-    const commands = chinese ? `${data.commands} 条命令` : `${data.commands} ${data.commands === 1 ? "command" : "commands"}`;
-    const failed = data.failed.length;
-    const summary = failed ? `${commands} · ${chinese ? `${failed} 条失败` : `${failed} failed`}` : commands;
-    panel.append(text(summary, "commands"));
-    for (const failure of data.failed) panel.append(text(failure.command, "failure"));
-  }
-
-  button.addEventListener("click", () => {
-    if (panel.matches(":popover-open")) {
-      panel.hidePopover();
-      return;
-    }
-    closeOpenPanel();
-    panel.showPopover();
-    const anchor = button.getBoundingClientRect();
+  panel.addEventListener("toggle", () => {
+    const open = panel.matches(":popover-open");
+    for (const button of buttons) button.setAttribute("aria-expanded", String(open && button === anchor));
+    if (!open || !anchor) return;
+    const bounds = anchor.getBoundingClientRect();
     const width = panel.offsetWidth;
     const height = panel.offsetHeight;
     const page = document.documentElement;
-    const x = Math.max(8, Math.min(anchor.left, page.clientWidth - width - 8));
-    const y = anchor.bottom + height + 12 <= page.clientHeight
-      ? anchor.bottom + 4
-      : Math.max(8, anchor.top - height - 4);
+    const x = Math.max(8, Math.min(bounds.left, page.clientWidth - width - 8));
+    const y = bounds.bottom + height + 12 <= page.clientHeight
+      ? bounds.bottom + 4
+      : Math.max(8, bounds.top - height - 4);
     panel.style.left = `${x}px`;
     panel.style.top = `${y}px`;
   });
-  panel.addEventListener("toggle", () => {
-    button.setAttribute("aria-expanded", String(panel.matches(":popover-open")));
-  });
-  return { button, panel };
+  return { group, panel };
 }
 
 type Group = { footer: HTMLElement; recap?: HTMLElement; rewind?: HTMLElement };
@@ -225,7 +223,7 @@ function completedTurns(scroll: HTMLElement): Group[] {
       hasReply = true;
     } else if (element.matches(recapSource)) {
       recaps.push({ source: element, target: current, older: hasReply || current.footers.length ? undefined : previous });
-    } else if (!element.querySelector('[data-testid="turn-working-indicator"]')) {
+    } else if (!element.querySelector(workingTurn)) {
       current.footers.push(element);
     }
   }
@@ -251,8 +249,8 @@ function childUnder(parent: Element, element: Element | null): Element | null {
   return element;
 }
 
-function markNativeActions(container: HTMLElement, footer: HTMLElement, timing: HTMLElement | null, fork: HTMLElement | null) {
-  const group = Array.from(container.children).find((child) => child !== timing && (
+function nativeActionSlots(container: HTMLElement, footer: HTMLElement, timing: HTMLElement | null, fork: HTMLElement | null) {
+  const group = Array.from(container.children).find((child) => child !== timing && !child.matches(filesGroup) && (
     (fork && child.contains(fork)) || child.querySelector("button, [role=button]")
   ));
   if (!group) return [];
@@ -265,7 +263,6 @@ function markNativeActions(container: HTMLElement, footer: HTMLElement, timing: 
   if (moreSlot) slots.push([moreSlot, "data-mineral-native-turn-more"]);
   if (statsSlot) slots.push([statsSlot, "data-mineral-native-turn-metrics"]);
   if (copySlot) slots.push([copySlot, "data-mineral-native-turn-copy"]);
-  for (const [node, name] of slots) node.setAttribute(name, "");
   return slots;
 }
 
@@ -290,7 +287,8 @@ export function installTurnFooter(getLocale: () => string): () => void {
   const closeOpenPanel = () => {
     document.querySelector<HTMLElement>(`${filesPanel}:popover-open`)?.hidePopover();
   };
-  const removeDock = (dock: Dock) => {
+  const removeDock = (dock: Dock, footer: HTMLElement) => {
+    footer.removeAttribute("data-mineral-completed-turn");
     dock.container.removeAttribute("data-mineral-turn-actions");
     dock.nativeTiming?.removeAttribute("data-mineral-host-timing");
     for (const [node, name] of dock.native) node.removeAttribute(name);
@@ -301,9 +299,8 @@ export function installTurnFooter(getLocale: () => string): () => void {
       else button.setAttribute("aria-label", label);
     }
     dock.timing.remove();
-    dock.source?.removeAttribute("data-mineral-recap-docked");
     dock.files?.panel.remove();
-    dock.files?.button.remove();
+    dock.files?.group.remove();
   };
 
   const sync = () => {
@@ -319,18 +316,26 @@ export function installTurnFooter(getLocale: () => string): () => void {
         mounted.add(footer);
         let dock = docks.get(footer);
         if (!dock || dock.container !== container || dock.nativeTiming !== nativeTiming || (dock.fork?.button ?? null) !== fork) {
-          if (dock) removeDock(dock);
+          if (dock) removeDock(dock, footer);
           const timing = document.createElement("span");
           timing.dataset.mineralTurnTiming = "";
           container.prepend(timing);
-          const native = markNativeActions(container, footer, nativeTiming, fork);
-          fork?.append(dotsIcon());
-          dock = { container, nativeTiming, timing, native, ...(fork && { fork: { button: fork, label: fork.getAttribute("aria-label") } }) };
+          dock = { container, nativeTiming, timing, native: [], ...(fork && { fork: { button: fork, label: fork.getAttribute("aria-label") } }) };
           docks.set(footer, dock);
+          footer.dataset.mineralCompletedTurn = "";
           container.dataset.mineralTurnActions = "";
           nativeTiming?.setAttribute("data-mineral-host-timing", "");
         }
         dock.rewind = rewindButton;
+        const native = nativeActionSlots(container, footer, nativeTiming, fork);
+        for (const [node, name] of dock.native) {
+          if (!native.some(([current, mark]) => node === current && name === mark)) node.removeAttribute(name);
+        }
+        for (const [node, name] of native) {
+          if (!node.hasAttribute(name)) node.setAttribute(name, "");
+        }
+        dock.native = native;
+        if (fork && !fork.querySelector(turnMoreIcon)) fork.append(dotsIcon());
         const moreLabel = chinese() ? "回合操作" : "Turn actions";
         if (fork && fork.getAttribute("aria-label") !== moreLabel) fork.setAttribute("aria-label", moreLabel);
         const labels = Array.from(nativeTiming?.children ?? [], (label) => label.textContent?.trim() ?? "");
@@ -342,22 +347,21 @@ export function installTurnFooter(getLocale: () => string): () => void {
         const raw = recap?.getAttribute("data-mineral-recap") ?? "";
         const key = `${getLocale()}|${raw}`;
         if (dock.source === recap && dock.key === key) continue;
-        dock.source?.removeAttribute("data-mineral-recap-docked");
         dock.files?.panel.remove();
-        dock.files?.button.remove();
+        dock.files?.group.remove();
         dock.files = undefined;
         dock.source = recap;
         dock.key = key;
-        const data = readRecap(raw);
-        if (!recap || !data?.files.length) continue;
-        dock.files = makeFilesControl(data, chinese(), closeOpenPanel);
-        container.prepend(dock.files.button, dock.files.panel);
-        recap.dataset.mineralRecapDocked = "";
+        const files = readRecapFiles(raw);
+        if (!files?.length) continue;
+        dock.files = makeFilesControl(files, chinese());
+        container.prepend(dock.files.group, dock.files.panel);
+
       }
     }
     for (const [footer, dock] of docks) {
       if (mounted.has(footer)) continue;
-      removeDock(dock);
+      removeDock(dock, footer);
       docks.delete(footer);
     }
     const menu = document.querySelector<HTMLElement>(forkMenu);
@@ -430,10 +434,46 @@ export function installTurnFooter(getLocale: () => string): () => void {
 }
 
 export const turnFooterBaseStyles = `
-  ${turnTiming}, ${filesButton}, ${resetAction}, ${turnMoreIcon}, ${turnMenuContent} { display: none; }
+  ${turnTiming}, ${filesGroup}, ${resetAction}, ${turnMoreIcon}, ${turnMenuContent} { display: none; }
+  ${row} > :has(${recapSource}):not(:has(${turnFooter})) {
+    padding-block: 0 !important;
+    margin-block: 0 !important;
+    min-block-size: 1px;
+  }
 `;
 
+const rightActions = `:is(${turnTiming}, ${nativeCopy}, ${nativeMore}, ${nativeMetrics})`;
+const completedFooter = `${turnFooter}[data-mineral-completed-turn]`;
+const replyItem = '[data-cp-part="msg-item"]';
+const framedReply = `:has(> ${replyItem}:last-child)`;
+
 export const turnFooterStyles = `
+  @media (hover: hover) {
+    ${chat} ${olderTurnRow}:not(:hover, :focus-within)
+    ${turnFooter}:not(:has(${workingTurn}, [aria-expanded="true"], :popover-open)) ${rightActions} {
+      opacity: 0;
+      pointer-events: none;
+    }
+  }
+
+  @media (hover: hover) and (prefers-reduced-motion: no-preference) {
+    ${chat} ${olderTurnRow} ${turnFooter}:not(:has(${workingTurn})) ${rightActions} {
+      transition: opacity 160ms ease-out;
+    }
+  }
+
+  ${completedFooter}:not([data-cp-tight]) { margin-top: 12px !important; }
+  /* A completed footer can follow a reply inside its frame or in its own history row. */
+  :is(${replyItem}, ${framedReply}) + ${completedFooter},
+  ${row}:has(> ${replyItem}) + ${row} > ${completedFooter} {
+    margin-top: 2px !important;
+  }
+  ${replyItem}:has(+ ${completedFooter}),
+  ${framedReply}:has(+ ${completedFooter}) > ${replyItem}:last-child,
+  ${row}:has(+ ${row} > ${completedFooter}) > ${replyItem} {
+    padding-bottom: 0 !important;
+  }
+
   ${turnActions} {
     --mineral-turn-muted: #8e8885;
     display: grid !important;
@@ -447,20 +487,14 @@ export const turnFooterStyles = `
   }
 
   ${turnActions} > ${originalTiming},
-  ${dockedRecap},
   ${turnTiming}:empty { display: none !important; }
-
-  ${row} > :has(${dockedRecap}):not(:has(${turnFooter})) {
-    padding-block: 0 !important;
-    margin-block: 0 !important;
-    min-block-size: 1px;
-  }
 
   ${turnTiming} {
     display: block;
     grid-area: 1 / 2;
     margin-inline-end: 8px;
     color: var(--mineral-turn-muted);
+    letter-spacing: -0.18px;
     white-space: nowrap;
     overflow: hidden;
     text-overflow: ellipsis;
@@ -469,7 +503,13 @@ export const turnFooterStyles = `
   ${nativeActions} { display: contents !important; }
   ${nativeCopy} { grid-area: 1 / 3; }
   ${nativeMore} { grid-area: 1 / 4; }
-  ${nativeCopy}, ${nativeMore} { flex-shrink: 0; }
+  ${nativeCopy}, ${nativeMore} {
+    display: flex;
+    align-items: center;
+    height: 20px !important;
+    line-height: 0;
+    flex-shrink: 0;
+  }
   ${nativeCopy}:is(button, [role=button]),
   ${nativeCopy} :is(button, [role=button]),
   ${turnActions} ${more} {
@@ -488,30 +528,38 @@ export const turnFooterStyles = `
   ${turnActions} ${nativeMore} { margin-inline-start: 4px !important; }
 
   ${nativeCopy} svg {
-    width: 15px;
-    height: 15px;
+    width: 14.5px;
+    height: 14.5px;
     color: var(--mineral-turn-muted) !important;
     stroke: currentColor !important;
   }
   ${nativeCopy}:is(:hover, :focus-visible) svg { color: ${mineralPalette.foreground} !important; }
 
   ${turnActions} ${more} {
+    color: var(--mineral-turn-muted);
+    background: transparent !important;
+    font-size: 0 !important;
+  }
+  ${turnActions} ${more}[aria-expanded="true"] {
     color: ${mineralPalette.foreground};
     background: #fafaf9 !important;
   }
-  ${turnActions} ${more}:hover { background: #f4f3f2 !important; }
-  ${turnActions} ${more}[aria-expanded="true"] { background: #fafaf9 !important; }
   ${turnActions} ${more} svg:not(${turnMoreIcon}) { display: none; }
   ${turnActions} ${turnMoreIcon} {
     display: block;
     width: 20px !important;
     height: 20px !important;
+    flex-shrink: 0;
     fill: currentColor;
+    stroke: none !important;
   }
 
   /* Put Paseo's existing stats hover target over the time, without a fifth icon. */
   ${nativeMetrics} {
     grid-area: 1 / 2;
+    contain: size;
+    min-inline-size: 0;
+    min-block-size: 0;
     z-index: 1;
     align-self: stretch !important;
     justify-self: stretch !important;
@@ -524,18 +572,25 @@ export const turnFooterStyles = `
     block-size: 100% !important;
     padding: 0 !important;
   }
-  ${nativeMetrics} svg { visibility: hidden; }
+  ${nativeMetrics} svg { display: none !important; }
+
+  ${filesGroup} {
+    grid-area: 1 / 1;
+    display: flex;
+    flex-wrap: wrap;
+    min-inline-size: 0;
+    gap: 5px 8px;
+    margin-inline-end: 15.5px;
+  }
 
   ${filesButton} {
-    grid-area: 1 / 1;
     box-sizing: border-box;
     display: inline-flex;
     align-items: center;
     gap: 4px;
     min-inline-size: 0;
-    max-inline-size: 260px;
+    max-inline-size: min(260px, 100%);
     height: 20px;
-    margin-inline-end: 15.5px;
     padding: 0 6px 0 5px;
     border: 1px solid #e7e7e7;
     border-radius: 4px;
@@ -552,6 +607,23 @@ export const turnFooterStyles = `
     color: #00c950;
     flex-shrink: 0;
   }
+  ${filesButton} svg { margin-inline-end: -1px; }
+  [data-mineral-turn-part="typescript-icon"] {
+    display: inline-flex;
+    flex-shrink: 0;
+    align-items: flex-end;
+    justify-content: flex-end;
+    box-sizing: border-box;
+    inline-size: 12px;
+    block-size: 12px;
+    padding: 0 1px 1px 0;
+    border-radius: 1px;
+    color: #fff;
+    background: #155dfb;
+    font: 700 8px/8px system-ui, sans-serif;
+  }
+  ${filesButton} [data-mineral-turn-part="filename"] { letter-spacing: -0.111px; }
+  ${filesButton} [data-mineral-turn-part="added"] { margin-inline-end: 1.5px; }
   [data-mineral-turn-part="filename"] {
     min-inline-size: 0;
     white-space: nowrap;
@@ -591,22 +663,13 @@ export const turnFooterStyles = `
     min-block-size: 28px;
     padding-inline: 6px;
   }
-  ${filesPanel} [data-mineral-turn-part="commands"],
-  ${filesPanel} [data-mineral-turn-part="failure"] {
-    display: block;
-    padding: 5px 6px;
-    color: ${mineralPalette.mutedForeground};
-    overflow-wrap: anywhere;
-  }
-  ${filesPanel} [data-mineral-turn-part="failure"] { color: var(--colors-status-danger); }
-
   ${styledMenu} {
     box-sizing: border-box !important;
     width: min(197px, calc(100vw - 16px)) !important;
     min-width: 0 !important;
     max-width: calc(100vw - 16px) !important;
     margin-block-start: -1px;
-    padding: 4px !important;
+    padding: 3.5px 4px !important;
     overflow: hidden !important;
     color: #2c2826 !important;
     background: #fff !important;
@@ -616,13 +679,13 @@ export const turnFooterStyles = `
     box-shadow: 0 1px 2px rgb(44 40 38 / 15%), 0 3px 5px rgb(44 40 38 / 13%) !important;
   }
 
-  ${styledMenu} ${turnMenuItem} {
+  ${styledMenuItem} {
     box-sizing: border-box !important;
     display: flex !important;
     align-items: center !important;
     min-block-size: 32px !important;
     margin: 0 !important;
-    padding: 0 8px !important;
+    padding: 0 7.5px !important;
     border: 0 !important;
     border-radius: 5px !important;
     background: #fff !important;
@@ -631,7 +694,7 @@ export const turnFooterStyles = `
     text-align: start;
   }
 
-  ${styledMenu} ${turnMenuItem}:not(:disabled, [aria-disabled="true"]):is(:hover, :focus-visible) {
+  ${styledMenuItem}:not(:disabled, [aria-disabled="true"]):is(:hover, :focus-visible) {
     background: #fafaf9 !important;
   }
   ${turnMenuItem} > :not(${turnMenuContent}) { display: none !important; }
@@ -642,6 +705,7 @@ export const turnFooterStyles = `
     white-space: nowrap;
   }
   ${turnMenuContent} svg { width: 14px; height: 14px; flex-shrink: 0; }
+  ${turnMenuContent} [data-mineral-turn-part="action-label"] { transform: translateY(1px); }
   ${styledMenu} ${resetAction}:disabled { opacity: 0.45; }
 
   @media (max-width: 450px) {

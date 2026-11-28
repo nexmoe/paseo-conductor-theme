@@ -1,6 +1,6 @@
 // The Chat Polish design for what Paseo draws itself: chat chrome, composer, cards, popovers, tool rows and markdown.
 import { icon } from "./icons";
-import { BUBBLE, CHIP, CODE_BLOCK, CTX, CTX_HEAD, LANG, LIMIT, MD, MERMAID_SOURCE, MERMAID_VIEWPORT, MSG, DOC_MD, PERMISSION, PLAN, QUESTION, ROW, ROW_HEAD, ROW_ICON, SLASH, SLASH_GLIDE_MS, SURFACE, IN_SURFACE, TAG, TRACK_PANEL, USAGE, WORKING_BOX } from "./selectors";
+import { BUBBLE, CHIP, CODE_BLOCK, CTX, CTX_HEAD, DIAGRAM_RESET, DIAGRAM_TOOLBAR, LANG, LIMIT, MD, MERMAID_SOURCE, MERMAID_VIEWPORT, MSG, DOC_MD, PERMISSION, PLAN, QUESTION, ROW, ROW_HEAD, ROW_ICON, SLASH, SLASH_GLIDE_MS, SURFACE, IN_SURFACE, TAG, TRACK_PANEL, USAGE, WORKING_BOX } from "./selectors";
 
 // Values come from CSS variables set by setNativeColors (restyle.ts), so a theme switch restyles without re-tagging.
 
@@ -27,7 +27,7 @@ const CLOCK_MASK = icon("Clock", '<circle cx="12" cy="12" r="10"/><polyline poin
 const REDRAW_MASK = icon("RefreshCw", '<path d="M3 12a9 9 0 0 1 9-9 9.75 9.75 0 0 1 6.74 2.74L21 8"/><path d="M21 3v5h-5"/><path d="M21 12a9 9 0 0 1-9 9 9.75 9.75 0 0 1-6.74-2.74L3 16"/><path d="M8 16H3v5"/>');
 const DIAGRAM_SOURCE = "[data-cp-diagram-source]";
 const DIAGRAM_TOGGLE = `${MERMAID_SOURCE} ~ :is(button, [role="button"])[aria-label]:not([data-cp-redraw])`;
-const DIAGRAM_TOOLBAR = '[data-testid="zoomable-viewport-toolbar"]';
+const DIAGRAM_PADDING = "24px";
 // Paseo renders a popover once hidden (inline opacity 0, or parked at -9999px) to measure it, then places it. Animating
 // that first frame would override the hiding and flash the popover in the window corner, so motion starts once placed.
 // On close, the context card is swapped for an exit copy without its FadeIn; animating that copy made it blink, so only
@@ -459,23 +459,22 @@ ${MSG} span { line-height: 1.6 !important; }
 ${CODE_BLOCK} { background: var(--cp-sunken) !important; border-color: var(--cp-rule) !important; border-radius: 8px !important; padding: 12px 14px !important; }
 ${CODE_BLOCK} :is(div, span) { line-height: 1.5 !important; }
 /* Code block A: the language in a header strip, with Paseo's copy button in it. B floats the language instead; C has none. */
-/* The diagram card matches code blocks, with the zoom controls faint until hover. */
 [data-testid="mermaid-viewport"] {
-  --cp-diagram-inset: 12px;
   background-color: var(--cp-sunken) !important;
   border-color: var(--cp-rule) !important;
   border-radius: 8px !important;
   box-sizing: content-box !important;
-  padding-block: var(--cp-diagram-inset) !important;
+  padding: ${DIAGRAM_PADDING} !important;
 }
 /* The absolute canvas keeps its height and sits inside the card's padding. */
-[data-testid="mermaid-viewport"] > [data-testid="mermaid-viewport-canvas"] { inset-block: var(--cp-diagram-inset) !important; }
+[data-testid="mermaid-viewport"] > [data-testid="mermaid-viewport-canvas"] { inset: ${DIAGRAM_PADDING} !important; }
 [data-testid="mermaid-viewport"] ${DIAGRAM_TOOLBAR} { opacity: 0.6; transition: opacity 0.15s; }
 [data-testid="mermaid-viewport"]:is(:hover, :focus-within) ${DIAGRAM_TOOLBAR} { opacity: 1; }
 /* Paseo's toolbar wrapper is 200px wide and the viewport clips overflow. */
 ${MERMAID_VIEWPORT} > div:has(> ${DIAGRAM_TOOLBAR}) { max-width: 100%; }
 ${MERMAID_VIEWPORT} ${DIAGRAM_TOOLBAR} { left: 8px !important; right: 8px !important; justify-content: flex-end !important; }
 ${MERMAID_VIEWPORT} ${DIAGRAM_TOOLBAR} > :is(button, [role="button"]) { min-width: 0 !important; flex-shrink: 1 !important; }
+${DIAGRAM_RESET}:is(:disabled, [aria-disabled="true"]) { display: none !important; }
 /* The language label sits on the left. Copy and either View diagram or Redraw sit on the right. */
 ${DIAGRAM_SOURCE} { position: relative !important; }
 ${DIAGRAM_SOURCE} > ${MERMAID_SOURCE} { padding-top: 36px !important; }
@@ -486,7 +485,7 @@ ${DIAGRAM_SOURCE} > [data-cp-redraw] { position: absolute; width: 22px; height: 
 [data-cp-redraw="failed"] { color: var(--cp-warn) !important; }
 ${DIAGRAM_SOURCE}:has(> ${DIAGRAM_TOGGLE}) > [data-cp-redraw],
 [data-cp-redrawn] > ${DIAGRAM_TOGGLE}, [data-cp-redrawn] > :is(${MERMAID_SOURCE}, [data-cp-redraw]) { display: none !important; }
-[data-cp-redraw-card] { display: flex; justify-content: center; padding: 12px; cursor: zoom-in; border: 1px solid var(--cp-rule); border-radius: 8px; background-color: var(--cp-sunken); }
+[data-cp-redraw-card] { display: flex; justify-content: center; padding: ${DIAGRAM_PADDING}; cursor: zoom-in; border: 1px solid var(--cp-rule); border-radius: 8px; background-color: var(--cp-sunken); }
 [data-cp-redraw-card] > iframe { display: block; width: 100%; height: 120px; border: 0; background: transparent; pointer-events: none; }
 [data-cp-diagram-full] { position: fixed; inset: 0; z-index: 2147483000; padding: 32px; background-color: var(--cp-sunken); cursor: zoom-out; }
 [data-cp-diagram-full] > iframe { display: block; width: 100%; height: 100%; border: 0; background: transparent; pointer-events: none; }

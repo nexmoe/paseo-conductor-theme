@@ -29,6 +29,9 @@ export const ADMONITION = `${DOC_MD} .enrm-admonition`;
 export const LANG = '[data-paseo-markdown-language]:not([data-paseo-markdown-language=""])';
 export const MERMAID_SOURCE = `${md("pre")}[data-paseo-markdown-language="mermaid"]`;
 export const MERMAID_VIEWPORT = ':is([data-testid="mermaid-viewport"], [data-testid="mermaid-fullscreen-viewport"])';
+export const DIAGRAM_TOOLBAR = '[data-testid="zoomable-viewport-toolbar"]';
+// Paseo puts Reset view after Zoom in and Zoom out, before the diagram-specific actions.
+export const DIAGRAM_RESET = `${MERMAID_VIEWPORT} ${DIAGRAM_TOOLBAR} > :is(button, [role="button"]):nth-child(3)`;
 export const SLASH = '[data-testid="composer-autocomplete-popover"]';
 export const SLASH_GLIDE_MS = 140;
 export const CHIP = ':is([data-testid="combined-model-selector"], [data-testid="agent-thinking-selector"], [data-testid="mode-control"])';

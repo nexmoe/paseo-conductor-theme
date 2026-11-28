@@ -52,7 +52,7 @@ export interface PeleDiagrams {
 // Each reply echoes its request, so overlapping requests (a replay beside Paseo's own) can't mislabel a drawing.
 // The script runs by nonce, so markup in a drawing can't run handlers even if Pele let some through.
 const PELE_DOC = `<!doctype html><html><head><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'nonce-cp-pele'; style-src 'unsafe-inline'; img-src data: blob:">
-<style>html,body{margin:0;height:100%}#d{height:100%}#d>svg{display:block;width:100%;height:100%!important;background:var(--pele-bg,#fff)}</style></head><body><div id="d"></div><script nonce="cp-pele">
+<style>html,body{margin:0;height:100%;background:transparent}#d{height:100%}#d>svg{display:block;width:100%;height:100%!important}</style></head><body><div id="d"></div><script nonce="cp-pele">
 const d = document.getElementById("d");
 addEventListener("message", ({ source, data: m }) => {
   if (source !== parent || !m) return;

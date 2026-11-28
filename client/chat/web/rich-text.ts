@@ -4,14 +4,14 @@ import { t } from "../i18n";
 import { within, type DomElement, type WebDocument } from "./dom";
 import { icon } from "./icons";
 import { redrawDiagram } from "./mermaid";
-import { ADMONITION, LANG, md, DOC, MERMAID_SOURCE, TASK_BOX } from "./selectors";
+import { ADMONITION, DIAGRAM_RESET, LANG, md, DOC, MERMAID_SOURCE, TASK_BOX } from "./selectors";
 
 declare const document: WebDocument;
 
 const CALLOUT_KIND: Record<string, [string, string]> = { note: ["note", "Note"], important: ["important", "Important"], tip: ["tip", "Tip"], warning: ["warning", "Warning"], caution: ["caution", "Caution"] };
 
 /**
- * Marks callout kinds and adds a redraw button to diagram source blocks.
+ * Marks callout kinds and decorates diagram controls.
  * Runs on added nodes and again once streaming settles.
  */
 export function markBlocks(roots: DomElement[]) {
@@ -35,6 +35,10 @@ export function markBlocks(roots: DomElement[]) {
     button.addEventListener("click", () => redrawDiagram(box, button));
     box.setAttribute("data-cp-diagram-source", "");
     box.appendChild(button);
+  }
+  for (const reset of within(roots, DIAGRAM_RESET)) {
+    const label = reset.getAttribute("aria-label");
+    if (label && !reset.hasAttribute("title")) reset.setAttribute("title", label);
   }
 }
 

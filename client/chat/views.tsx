@@ -1111,7 +1111,7 @@ function NativeTurnFiles({ files, theme }: { files: Recap["files"]; theme: Plugi
   const c = theme.colors;
   const [selected, setSelected] = useState<string>();
   return (
-    <View style={{ marginVertical: -3 }}>
+    <View style={{ marginVertical: -9 }}>
       <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 6 }}>
         {files.map(({ path, added, removed }) => {
           const open = selected === path;

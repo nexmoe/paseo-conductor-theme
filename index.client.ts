@@ -6,7 +6,7 @@ import { installWorkspaceStyles } from "./client/web";
 export default function contribute(client: PluginClientContext) {
   const removeTheme = client.addTheme({
     id: "mineral-light",
-    name: "Mineral Light",
+    name: "Conductor Theme",
     appearance: "light",
     colors: mineralPalette,
   });

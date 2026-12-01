@@ -1,7 +1,7 @@
 {
   "id": "paseo-mineral-light",
-  "name": "Mineral Light",
-  "description": "A warm light theme with workspace styling and a fixed chat layout for Paseo.",
+  "name": "Conductor Theme",
+  "description": "Brings Conductor’s workspace and chat design to Paseo.",
   "requirements": {
     "paseo": ">=0.16.0 <0.19.0"
   },
@@ -14,11 +14,14 @@
     ]
   ],
   "media": [
-    "assets/workspace.png"
+    "assets/chat.png",
+    "assets/workspace.png",
+    "assets/tool-steps.png",
+    "assets/mobile-web.png"
   ],
   "translations": {
     "zh-CN": {
-      "description": "Paseo 浅色主题，调整工作区和聊天布局。"
+      "description": "把 Conductor 的工作区和聊天设计带到 Paseo。"
     }
   }
 }

@@ -23,7 +23,7 @@ function pluginRequire() {
         return false;
       }
     });
-    if (!mine?.path) throw new Error("Mineral Light is not in Paseo's plugin config");
+    if (!mine?.path) throw new Error("Conductor Theme is not in Paseo's plugin config");
     return createRequire(join(mine.path, "package.json"));
   }
 }

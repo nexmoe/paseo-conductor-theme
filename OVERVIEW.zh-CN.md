@@ -1,5 +1,7 @@
-Mineral Light 为 Paseo 提供白色内容区、浅灰侧栏和暖棕强调色。桌面应用和宽屏浏览器还会调整导航、标签栏和输入区。窄屏浏览器适配标题栏、标签切换、模型选择器、正文和输入框，聊天目录可跳到当前已加载的消息。iOS 和 Android 原生应用支持主题配色、步骤合并和可展开的本轮文件概况。支持 Paseo 0.16、0.17 和 0.18。在各设备的 Settings → Appearance 选择 Mineral Light。
+Conductor Theme 把 Conductor 的工作区和聊天设计带到 Paseo。在桌面和宽屏浏览器中，侧栏、工作区标题栏、标签、文件浏览器和输入框都采用暖色浅色主题。
 
-聊天预设包含步骤合并、长消息折叠、用户消息中的 Markdown 代码、选区复制、回合摘要、小图预览和 Pele 图表。新建会话会获得 `html_render`。桌面和网页端在聊天中显示 HTML，原生移动端提示从桌面或网页端打开。
+聊天会合并工具步骤、折叠长回复，并列出每轮改动的文件。它也支持 Markdown 代码、图表、流程图和图片预览。窄屏浏览器可通过聊天目录跳到已加载的消息。iOS 和 Android 原生应用支持主题配色、步骤合并和可展开的文件概况。
 
-聊天实现基于 Hieu Le 的 [Chat Polish](https://github.com/lthieu96/paseo-chat-polish/tree/308b3e4f401222b797cec6a37ff4bbc2c2f81e9e)，使用 MIT 许可，见 `LICENSE.chat-polish`。
+支持 Paseo 0.16 至 0.18。在各设备的设置 → 外观中选择 Conductor Theme。守护进程需要 npm 安装依赖。插件无需单独的账号或令牌。
+
+文件概况读取本轮对话，并在守护进程上运行 Git 来检查工作区改动。图片预览由守护进程读取图片并发送给已连接的 Paseo 客户端。新会话有本地 HTML 渲染工具，生成的页面在桌面和网页端显示。工具输入可能留在服务商的会话记录里。页面缓存在守护进程上，也可以加载 HTML 中引用的外部资源。守护进程已有兼容的 Chrome Headless Shell 时，工具可检查页面布局。

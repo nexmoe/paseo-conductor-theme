@@ -1,5 +1,7 @@
-Mineral Light 为 Paseo 提供白色内容区、浅灰侧栏和暖棕强调色。桌面应用和宽屏浏览器还会调整导航、标签栏和输入区。窄屏浏览器适配标题栏、标签切换、模型选择器、正文和输入框，聊天目录可跳到当前已加载的消息。iOS 和 Android 原生应用支持主题配色、步骤合并和可展开的本轮文件概况。支持 Paseo 0.16、0.17 和 0.18。在各设备的 Settings → Appearance 选择 Mineral Light。
+Mineral Light gives Paseo a white content area, a gray sidebar, and warm brown accents. It adjusts navigation, tabs, and the composer on desktop and in wide browsers. On narrow browsers, the chat outline jumps to loaded messages.
 
-聊天预设包含步骤合并、长消息折叠、用户消息中的 Markdown 代码、选区复制、回合摘要、小图预览和 Pele 图表。新建会话会获得 `html_render`。桌面和网页端在聊天中显示 HTML，原生移动端提示从桌面或网页端打开。
+The chat layout groups tool steps, folds long messages, renders Markdown code and diagrams, and shows image previews and file changes for each turn. The native iOS and Android apps support the palette, grouped steps, and expandable file recaps. Inline HTML is available on desktop and web.
 
-聊天实现基于 Hieu Le 的 [Chat Polish](https://github.com/lthieu96/paseo-chat-polish/tree/308b3e4f401222b797cec6a37ff4bbc2c2f81e9e)，使用 MIT 许可，见 `LICENSE.chat-polish`。
+Use Paseo 0.16, 0.17, or 0.18 and select Mineral Light in Settings → Appearance on each device. The daemon needs npm to prepare the plugin. The plugin requires no separate account or token.
+
+File recaps read the current agent turn and use local Git commands to inspect workspace changes. Image previews read image files from the daemon and send them to the connected Paseo client. The plugin gives new agent sessions a local HTML rendering tool. Its input can be retained in the agent provider's transcript. Rendered pages are cached on the daemon and can load external assets referenced in the HTML. If a supported local Chrome headless shell is already present, the tool can also check page layout.

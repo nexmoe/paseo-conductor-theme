@@ -12,5 +12,13 @@
       "--omit=dev",
       "--ignore-scripts"
     ]
-  ]
+  ],
+  "media": [
+    "assets/workspace.png"
+  ],
+  "translations": {
+    "zh-CN": {
+      "description": "Paseo 浅色主题，调整工作区和聊天布局。"
+    }
+  }
 }

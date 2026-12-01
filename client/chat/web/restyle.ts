@@ -5,7 +5,7 @@ import { onAccent } from "../../../shared/theme";
 import { darker, hexAlpha, isDark, mix } from "./color";
 import { watchDom, type DomElement, type MutationObserverClass, type WebDocument } from "./dom";
 import { readHostAppearance } from "./host";
-import { dropGhost, ghostOutlinePreview, hoverCardsRemoved, notePointer, swapOutlinePreview, watchHoverCards } from "./hover-cards";
+import { dropGhost, ghostOutlinePreview, notePointer, swapOutlinePreview } from "./hover-cards";
 import { ICON_VARS } from "./icons";
 import { redrawDiagrams, setDiagramColors, themeMermaid, type PeleDiagrams } from "./mermaid";
 import { decoratePopovers, markLitRows, MODEL_SELECTOR_CSS, noteClick, noteThinkingFallback } from "./model-picker";
@@ -158,12 +158,10 @@ export function restyleNative(pele: PeleDiagrams) {
       markBlocks(roots);
       decoratePopovers(roots);
       markLitRows(roots);
-      watchHoverCards(roots);
       swapOutlinePreview(roots);
     },
     removed: (nodes) => {
       if (style) runningRemoved(nodes);
-      hoverCardsRemoved();
       ghostOutlinePreview(nodes);
     },
     settled: (roots) => {

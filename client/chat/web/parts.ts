@@ -52,7 +52,6 @@ const PARTS: Array<[string, (el: DomElement) => DomElement | null | undefined, s
   [`${PLAN} > button:first-child`, (el) => el, "plan-head"],
   ['[data-testid="chat-outline-preview"]', (el) => el, "outline-preview"],
   ['[data-testid="context-window-details"]', (el) => el, "context"],
-  ['[data-testid="workspace-hover-card"]', (el) => el, "ws-card"],
   // Its rows are plain views (Stop is a button), so the menuitem rule below never tags it as a surface.
   [BG_PANEL, (el) => el, "menu"],
   // The timeline item around each reply block, which holds Paseo's gap between blocks.

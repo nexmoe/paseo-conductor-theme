@@ -1,4 +1,4 @@
-Conductor Theme brings Conductor’s workspace and chat design to Paseo. The light palette uses a white conversation area, a soft gray sidebar, and warm brown accents. On desktop and in wide browsers, the theme also restyles the workspace header, tabs, file explorer, Git diff, composer, and model picker.
+Conductor Theme brings Conductor’s workspace and chat design to Paseo. The light palette uses a white conversation area and a soft gray sidebar. Conductor Dark uses warm charcoal surfaces and copper accents. On desktop and in wide browsers, the theme also restyles the workspace header, tabs, file explorer, Git diff, composer, and model picker.
 
 ## Conversation
 
@@ -8,13 +8,13 @@ Conductor Theme brings Conductor’s workspace and chat design to Paseo. The lig
 
 ## Diagrams, pages, and images
 
-- Mermaid fences render as SVG through Pele on the Paseo daemon. Desktop and web keep the diagram in the conversation, with zoom and fullscreen. A redraw control can retry a failed diagram. The source stays available when Pele cannot render it.
+- Mermaid fences render as SVG through Pele on the Paseo daemon. Desktop and web keep the diagram in the conversation, with zoom and fullscreen. A redraw control can retry a failed diagram. Pele diagrams follow the active light or dark theme. The source stays available when Pele cannot render it.
 - New agent sessions get a local `html_render` tool. Agents can publish a chart, interactive table, or small HTML page inside a desktop or web conversation. The page can also open in fullscreen or in a browser. If the daemon already has a supported Chrome Headless Shell, agents can preview the layout at chat widths before publishing.
 - Image attachments and image links in replies can appear as thumbnails with a full-size viewer. The viewer supports browsing multiple images in a reply.
 
 ## Setup and data
 
-Use Paseo 0.16 through 0.18. Enable plugins on the host, then select **Conductor Theme** in **Settings → Appearance** on each device. The daemon needs npm to prepare the locked dependencies. The plugin needs no separate account or token.
+Use Paseo 0.16 through 0.18. Enable plugins on the host, then choose **Conductor Theme** for light or **Conductor Dark** in **Settings → Appearance** on each device. The daemon needs npm to prepare the locked dependencies. The plugin needs no separate account or token.
 
 In a narrow browser, the chat outline jumps to loaded prompts. Native iOS and Android apps support the palette, grouped steps, and expandable file recaps. The Pele and inline HTML views require desktop or web.
 

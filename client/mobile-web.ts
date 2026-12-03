@@ -1,4 +1,4 @@
-import { detailColors, mineralPalette as palette } from "./palette";
+import { colors } from "./workspace-colors";
 import { statusStyles } from "./status-styles";
 
 const compactQuery = "(max-width: 767px)";
@@ -30,32 +30,32 @@ export const mobileWorkspaceStyles = `
     ${statusStyles}
 
     ${header} {
-      background-color: ${palette.sidebar} !important;
-      border-block-end: 1px solid ${palette.border};
+      background-color: ${colors.sidebar} !important;
+      border-block-end: 1px solid ${colors.border};
     }
 
     ${headerRow} ${title} {
-      color: ${palette.foreground} !important;
+      color: ${colors.foreground} !important;
       font-size: 15px !important;
       font-weight: 600 !important;
     }
 
     ${headerRow} [data-testid="workspace-header-subtitle"] {
-      color: ${detailColors.secondaryText} !important;
+      color: ${colors.secondaryText} !important;
       font-size: 12px !important;
     }
 
     ${tabsTrigger} > div:first-child {
-      background-color: ${palette.surface4} !important;
-      border-color: ${palette.border} !important;
+      background-color: ${colors.surface4} !important;
+      border-color: ${colors.border} !important;
       border-radius: 5px !important;
     }
 
     ${sheetBackground} {
-      background-color: ${palette.raised} !important;
-      border: 1px solid ${palette.border} !important;
+      background-color: ${colors.raised} !important;
+      border: 1px solid ${colors.border} !important;
       border-radius: 18px 18px 0 0 !important;
-      box-shadow: 0 -4px 18px rgb(44 40 38 / 10%);
+      box-shadow: 0 -4px 18px rgb(${colors.shadow} / 10%);
     }
 
     ${sheetContent} div:has(> div > ${tabRowMenu}) {
@@ -70,9 +70,9 @@ export const mobileWorkspaceStyles = `
 
     ${modelHeader} {
       margin-inline: 12px;
-      border: 1px solid ${palette.border};
+      border: 1px solid ${colors.border};
       border-radius: 10px;
-      background-color: ${palette.background} !important;
+      background-color: ${colors.background} !important;
     }
 
     ${modelHeader} ${modelSearch} {
@@ -101,9 +101,9 @@ export const mobileWorkspaceStyles = `
       z-index: 2;
       flex: none;
       padding-inline: 12px;
-      border-block-end: 1px solid ${palette.border};
-      background-color: ${palette.background};
-      color: ${palette.foreground};
+      border-block-end: 1px solid ${colors.border};
+      background-color: ${colors.background};
+      color: ${colors.foreground};
       font: 13px system-ui, sans-serif;
     }
 
@@ -116,7 +116,7 @@ export const mobileWorkspaceStyles = `
       inline-size: fit-content;
       margin-inline-start: auto;
       padding-inline: 10px;
-      color: ${detailColors.secondaryText};
+      color: ${colors.secondaryText};
       cursor: pointer;
       list-style: none;
     }
@@ -146,10 +146,10 @@ export const mobileWorkspaceStyles = `
       margin: 0;
       padding: 5px;
       list-style: none;
-      border: 1px solid ${palette.border};
+      border: 1px solid ${colors.border};
       border-radius: 12px;
-      background-color: ${palette.background};
-      box-shadow: 0 5px 18px rgb(44 40 38 / 14%);
+      background-color: ${colors.background};
+      box-shadow: 0 5px 18px rgb(${colors.shadow} / 14%);
     }
 
     ${outlineList} button {
@@ -168,7 +168,7 @@ export const mobileWorkspaceStyles = `
     }
 
     ${outlineList} button:is([aria-current="location"], :focus-visible, :active) {
-      background-color: ${palette.sidebarSelected};
+      background-color: ${colors.sidebarSelected};
     }
   }
 `;

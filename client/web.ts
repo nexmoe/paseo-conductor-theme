@@ -1,7 +1,7 @@
 import type { PluginClientContext } from "@getpaseo/plugin/client";
 import { Platform } from "react-native";
 import { menuStyles } from "./menu-styles";
-import { detailColors, mineralPalette as palette } from "./palette";
+import { colors, usageMeterStroke, workspaceColorStyles, workspaceThemeQuery } from "./workspace-colors";
 import { installModelPickerActions, modelPickerStyles } from "./model-picker";
 import { installMobileOutline, mobileOutlineBaseStyles, mobileWorkspaceStyles } from "./mobile-web";
 import { statusStyles } from "./status-styles";
@@ -64,7 +64,6 @@ const headerActions = `${headerSplit} > :is(${headerPrimary}, ${headerCaret})`;
 const toolbarHeight = 40;
 const headerControlHeight = 23;
 const headerControlGutter = (toolbarHeight - 1 - headerControlHeight) / 2;
-const headerControlBorder = "#e7e7e7";
 const workspaceToolbarInset = 4;
 const wideWorkspaceQuery = "(min-width: 768px)";
 
@@ -81,7 +80,7 @@ export function installWorkspaceStyles(client: PluginClientContext): () => void 
       display: none !important;
     }
     ${turnFooterBaseStyles}
-    @container style(--colors-surface-sidebar: ${palette.sidebar}) {
+    @container ${workspaceThemeQuery} {
       ${menuStyles}
       ${turnFooterStyles}
 
@@ -120,8 +119,8 @@ export function installWorkspaceStyles(client: PluginClientContext): () => void 
 
       ${headerRow} {
         min-block-size: ${toolbarHeight}px;
-        background-color: ${palette.sidebar} !important;
-        border-bottom-color: ${palette.border} !important;
+        background-color: ${colors.sidebar} !important;
+        border-bottom-color: ${colors.border} !important;
       }
 
       ${isDesktop ? `
@@ -138,7 +137,7 @@ export function installWorkspaceStyles(client: PluginClientContext): () => void 
       }
 
       [data-testid="sidebar-nav-separator"] {
-        background-color: ${palette.border} !important;
+        background-color: ${colors.border} !important;
       }
 
       ${titleGroup} {
@@ -150,13 +149,13 @@ export function installWorkspaceStyles(client: PluginClientContext): () => void 
       ${titleGroup} > ${projectGroup} {
         max-inline-size: 32%;
         padding-inline-start: 10px;
-        border-inline-start: 1px solid ${palette.border};
+        border-inline-start: 1px solid ${colors.border};
       }
 
       ${titleGroup} ${subtitle} {
         font-size: 12px !important;
         line-height: 16px;
-        color: ${detailColors.secondaryText} !important;
+        color: ${colors.secondaryText} !important;
       }
 
       ${header} ${title} {
@@ -182,10 +181,10 @@ export function installWorkspaceStyles(client: PluginClientContext): () => void 
 
       ${headerSplit} {
         block-size: ${headerControlHeight}px !important;
-        background-color: ${palette.background} !important;
-        border: 1px solid ${headerControlBorder} !important;
+        background-color: ${colors.background} !important;
+        border: 1px solid ${colors.controlEdge} !important;
         border-radius: 5px !important;
-        box-shadow: 0 1px 2px rgb(44 40 38 / 9%) !important;
+        box-shadow: 0 1px 2px rgb(${colors.shadow} / 9%) !important;
       }
 
       ${headerActions} {
@@ -196,7 +195,7 @@ export function installWorkspaceStyles(client: PluginClientContext): () => void 
 
       ${headerSplit} > ${headerCaret} {
         inline-size: ${headerControlHeight - 1}px !important;
-        border-inline-start: 1px solid ${headerControlBorder} !important;
+        border-inline-start: 1px solid ${colors.controlEdge} !important;
       }
 
       ${headerSplit} > ${headerCaret} svg {
@@ -205,17 +204,17 @@ export function installWorkspaceStyles(client: PluginClientContext): () => void 
       }
 
       ${headerActions}:not(:disabled, [aria-disabled="true"]):is(:hover, [aria-expanded="true"]) {
-        background-color: ${palette.sidebarSelected} !important;
+        background-color: ${colors.sidebarSelected} !important;
       }
 
       ${tabs} {
-        border-bottom-color: ${palette.border} !important;
+        border-bottom-color: ${colors.border} !important;
         min-block-size: ${toolbarHeight}px;
       }
 
       ${workspaceTabs},
       div:has(> ${workspaceTabs}) {
-        background-color: ${palette.background} !important;
+        background-color: ${colors.background} !important;
       }
 
       ${workspaceTabs} {
@@ -227,12 +226,12 @@ export function installWorkspaceStyles(client: PluginClientContext): () => void 
       }
 
       ${tab}[aria-selected="true"] {
-        background-color: ${palette.surface4} !important;
-        box-shadow: inset 0 0 0 1px ${palette.border};
+        background-color: ${colors.surface4} !important;
+        box-shadow: inset 0 0 0 1px ${colors.border};
       }
 
       ${tab}[aria-selected="false"] [dir] {
-        color: ${detailColors.secondaryText} !important;
+        color: ${colors.secondaryText} !important;
       }
 
       ${workspaceTab} {
@@ -254,25 +253,25 @@ export function installWorkspaceStyles(client: PluginClientContext): () => void 
         inset-inline: 4px;
         block-size: 2px;
         border-radius: 1px;
-        background-color: ${detailColors.clay};
+        background-color: ${colors.clay};
         pointer-events: none;
       }
 
       ${tabCloseScrim} {
-        stop-color: ${palette.background} !important;
+        stop-color: ${colors.background} !important;
       }
 
       ${tab}[aria-selected="false"]:hover {
-        background-color: ${palette.sidebarHover} !important;
+        background-color: ${colors.sidebarHover} !important;
       }
 
       ${workspaceTab}[aria-selected="false"]:hover {
-        background-color: ${palette.surface3} !important;
+        background-color: ${colors.surface3} !important;
       }
 
       ${tab}:focus-visible,
       ${headerActions}:focus-visible {
-        outline: 2px solid ${palette.ring} !important;
+        outline: 2px solid ${colors.ring} !important;
         outline-offset: -2px;
       }
 
@@ -283,12 +282,12 @@ export function installWorkspaceStyles(client: PluginClientContext): () => void 
       ${explorerTree},
       ${explorer} [data-testid="changes-header"],
       ${explorerDiffSurface} {
-        background-color: ${palette.sidebar} !important;
+        background-color: ${colors.sidebar} !important;
       }
 
       ${explorerToolbar} {
         min-block-size: ${toolbarHeight}px;
-        border-bottom-color: ${palette.border} !important;
+        border-bottom-color: ${colors.border} !important;
       }
 
       /* The diff renderer paints its own opaque white pixels. Tint the composited
@@ -319,11 +318,11 @@ export function installWorkspaceStyles(client: PluginClientContext): () => void 
       /* Keep the selected and hovered ticks the same width as the rest. */
       ${chatOutlineTick} > div:first-child {
         width: 20px !important;
-        background-color: #dddbda !important;
+        background-color: ${colors.divider} !important;
       }
 
       ${chatOutlineTick}:is([aria-selected="true"], :hover, :focus-visible) > div:first-child {
-        background-color: ${palette.foreground} !important;
+        background-color: ${colors.foreground} !important;
       }
 
       ${chatOutlinePreview} {
@@ -368,7 +367,7 @@ export function installWorkspaceStyles(client: PluginClientContext): () => void 
 
       ${assistantProse},
       ${assistantProse} :is(p, ul, ol, h1, h2, h3, h4, h5, h6) {
-        color: ${palette.foreground} !important;
+        color: ${colors.foreground} !important;
       }
 
       ${assistantProse} :is(p, ul, ol) {
@@ -384,11 +383,11 @@ export function installWorkspaceStyles(client: PluginClientContext): () => void 
       }
 
       ${assistantProse} ul > li::marker {
-        color: #8e8885;
+        color: ${colors.timing};
       }
 
       ${assistantProse} ol > li::marker {
-        color: ${detailColors.secondaryText};
+        color: ${colors.secondaryText};
       }
 
       ${assistantProse} :is(h1, h2, h3, h4, h5, h6) {
@@ -409,7 +408,7 @@ export function installWorkspaceStyles(client: PluginClientContext): () => void 
       }
 
       ${assistantProse} a[href] {
-        color: #906e69 !important;
+        color: ${colors.link} !important;
         font-family: inherit !important;
         text-decoration: underline solid color-mix(in srgb, currentColor 40%, transparent) !important;
         text-decoration-thickness: 1px !important;
@@ -421,13 +420,13 @@ export function installWorkspaceStyles(client: PluginClientContext): () => void 
       }
 
       ${assistantProse} blockquote {
-        border-inline-start: 2px solid ${detailColors.clay} !important;
-        background-color: ${palette.raised} !important;
+        border-inline-start: 2px solid ${colors.clay} !important;
+        background-color: ${colors.raised} !important;
       }
 
       ${assistantProse} :not(pre) > code {
         border-radius: 5px !important;
-        background-color: #efeeee !important;
+        background-color: ${colors.chip} !important;
         padding: 0.1em 0.35em !important;
         font-family: var(--mineral-code-font) !important;
         font-size: 0.87em !important;
@@ -445,19 +444,19 @@ export function installWorkspaceStyles(client: PluginClientContext): () => void 
       }
 
       ${messageText} {
-        color: ${detailColors.message} !important;
+        color: ${colors.message} !important;
       }
 
       ${composerCard} {
-        background: ${palette.raised} !important;
-        border-color: ${palette.border} !important;
+        background: ${colors.raised} !important;
+        border-color: ${colors.border} !important;
         border-radius: 14px !important;
         corner-shape: round;
-        box-shadow: 0 1px 2px rgb(44 40 38 / 6%), 0 2px 4px rgb(44 40 38 / 3%) !important;
+        box-shadow: 0 1px 2px rgb(${colors.shadow} / 6%), 0 2px 4px rgb(${colors.shadow} / 3%) !important;
       }
 
       ${composerCard}:focus-within {
-        border-color: #d7cdc8 !important;
+        border-color: ${colors.focusBorder} !important;
       }
 
       ${composerCard} ${composerInput} {
@@ -465,25 +464,25 @@ export function installWorkspaceStyles(client: PluginClientContext): () => void 
       }
 
       ${composer} ${composerInput}::placeholder {
-        color: ${detailColors.placeholder} !important;
+        color: ${colors.placeholder} !important;
         opacity: 1;
       }
 
       ${composer} [data-testid="combined-model-selector-model-label"] {
-        color: ${palette.foreground} !important;
+        color: ${colors.foreground} !important;
       }
 
       ${contextMeter} svg circle:not([stroke-dasharray]) {
-        stroke: ${palette.border} !important;
+        stroke: ${colors.border} !important;
       }
 
       /* Recolor normal usage while keeping the native amber and red thresholds. */
-      ${contextMeter} svg circle[stroke-dasharray][stroke="${palette.mutedForeground}" i] {
-        stroke: #a1a1aa !important;
+      ${contextMeter} svg circle[stroke-dasharray]:is(${usageMeterStroke}) {
+        stroke: ${colors.usage} !important;
       }
 
       ${composerActions} > div:first-child {
-        background-color: ${palette.foreground} !important;
+        background-color: ${colors.foreground} !important;
       }
 
       ${composerActions}:is(:disabled, [aria-disabled="true"]) {
@@ -491,11 +490,11 @@ export function installWorkspaceStyles(client: PluginClientContext): () => void 
       }
 
       ${composerActions}:is(:disabled, [aria-disabled="true"]) > div:first-child {
-        background-color: ${detailColors.disabledAction} !important;
+        background-color: ${colors.disabledAction} !important;
       }
 
       ${composerActions}:not(:disabled, [aria-disabled="true"]):hover > div:first-child {
-        background-color: ${detailColors.message} !important;
+        background-color: ${colors.message} !important;
       }
 
       @media ${isDesktop ? "" : `${wideWorkspaceQuery} and `}(min-height: 760px) {
@@ -532,6 +531,7 @@ export function installWorkspaceStyles(client: PluginClientContext): () => void 
   // The unlayered copy preserves normal priority against host styles. The earlier
   // layer preserves Mineral Light's priority for important declarations.
   style.textContent = `
+    ${workspaceColorStyles}
     @layer mineral-workspace, mineral-chat;
     @layer mineral-workspace { ${workspaceStyles} }
     ${workspaceStyles}

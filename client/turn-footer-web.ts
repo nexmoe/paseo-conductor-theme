@@ -1,6 +1,6 @@
 import { Platform } from "react-native";
 import { recapSchema, type Recap } from "../shared/recap";
-import { mineralPalette } from "./palette";
+import { colors, usesConductorTheme } from "./workspace-colors";
 
 export const turnFooter = '[data-testid="turn-footer"]';
 const chat = '[data-testid="agent-chat-scroll"]';
@@ -109,7 +109,7 @@ function fileGlyph(path: string) {
   sheet.setAttribute("fill-rule", "evenodd");
   sheet.setAttribute("stroke", "none");
   const detail = svg.firstElementChild;
-  detail?.setAttribute("stroke", "white");
+  detail?.setAttribute("stroke", colors.background);
   detail?.setAttribute("stroke-width", "1.7");
   svg.prepend(sheet);
   return svg;
@@ -307,7 +307,7 @@ export function installTurnFooter(getLocale: () => string): () => void {
     frame = 0;
     const mounted = new Set<HTMLElement>();
     for (const scroll of Array.from(document.querySelectorAll<HTMLElement>(chat))) {
-      if (getComputedStyle(scroll).getPropertyValue("--colors-surface-sidebar").trim() !== mineralPalette.sidebar) continue;
+      if (!usesConductorTheme(scroll)) continue;
       for (const { footer, recap, rewind: rewindButton } of completedTurns(scroll)) {
         const nativeTiming = footer.querySelector<HTMLElement>(timingLabel)?.parentElement ?? null;
         const fork = footer.querySelector<HTMLElement>(more);
@@ -369,7 +369,7 @@ export function installTurnFooter(getLocale: () => string): () => void {
     if (!dock) return;
     const trigger = dock.fork?.button;
     if (!menu || !dock || !trigger?.matches('[aria-expanded="true"]')) return;
-    if (getComputedStyle(menu).getPropertyValue("--colors-surface-sidebar").trim() !== mineralPalette.sidebar) return;
+    if (!usesConductorTheme(menu)) return;
     menu.setAttribute("data-mineral-turn-menu", "");
     const forkTab = menu.querySelector('[data-testid="assistant-fork-menu-new-tab"]');
     const forkWorkspace = menu.querySelector('[data-testid="assistant-fork-menu-new-workspace"]');
@@ -475,7 +475,7 @@ export const turnFooterStyles = `
   }
 
   ${turnActions} {
-    --mineral-turn-muted: #8e8885;
+    --mineral-turn-muted: ${colors.timing};
     display: grid !important;
     grid-template-columns: minmax(0, max-content) minmax(0, max-content) auto auto;
     grid-template-rows: minmax(20px, auto);
@@ -533,7 +533,7 @@ export const turnFooterStyles = `
     color: var(--mineral-turn-muted) !important;
     stroke: currentColor !important;
   }
-  ${nativeCopy}:is(:hover, :focus-visible) svg { color: ${mineralPalette.foreground} !important; }
+  ${nativeCopy}:is(:hover, :focus-visible) svg { color: ${colors.foreground} !important; }
 
   ${turnActions} ${more} {
     color: var(--mineral-turn-muted);
@@ -541,8 +541,8 @@ export const turnFooterStyles = `
     font-size: 0 !important;
   }
   ${turnActions} ${more}[aria-expanded="true"] {
-    color: ${mineralPalette.foreground};
-    background: #fafaf9 !important;
+    color: ${colors.foreground};
+    background: ${colors.raised} !important;
   }
   ${turnActions} ${more} svg:not(${turnMoreIcon}) { display: none; }
   ${turnActions} ${turnMoreIcon} {
@@ -592,19 +592,19 @@ export const turnFooterStyles = `
     max-inline-size: min(260px, 100%);
     height: 20px;
     padding: 0 6px 0 5px;
-    border: 1px solid #e7e7e7;
+    border: 1px solid ${colors.controlEdge};
     border-radius: 4px;
-    background: #fff;
+    background: ${colors.background};
     color: var(--mineral-turn-muted);
     font: inherit;
     cursor: pointer;
   }
-  ${filesButton}:is(:hover, [aria-expanded="true"]) { background: #fafaf9; }
-  ${filesButton}:focus-visible { outline: 2px solid ${mineralPalette.ring}; outline-offset: 1px; }
+  ${filesButton}:is(:hover, [aria-expanded="true"]) { background: ${colors.raised}; }
+  ${filesButton}:focus-visible { outline: 2px solid ${colors.ring}; outline-offset: 1px; }
   ${filesButton} svg, ${filesPanel} svg {
     width: 14px;
     height: 14px;
-    color: #00c950;
+    color: ${colors.fileIcon};
     flex-shrink: 0;
   }
   ${filesButton} svg { margin-inline-end: -1px; }
@@ -635,8 +635,8 @@ export const turnFooterStyles = `
     font: 400 10px/14px ui-monospace, "SF Mono", monospace;
     font-variant-numeric: tabular-nums;
   }
-  [data-mineral-turn-part="added"] { color: #16a249; }
-  [data-mineral-turn-part="removed"] { color: #dc2828; }
+  [data-mineral-turn-part="added"] { color: ${colors.added}; }
+  [data-mineral-turn-part="removed"] { color: ${colors.removed}; }
 
   ${filesPanel} {
     position: fixed;
@@ -647,11 +647,11 @@ export const turnFooterStyles = `
     max-block-size: min(300px, calc(100vh - 16px));
     overflow: auto;
     padding: 4px;
-    color: ${mineralPalette.foreground};
-    background: ${mineralPalette.background};
-    border: 1px solid ${mineralPalette.border};
+    color: ${colors.foreground};
+    background: ${colors.background};
+    border: 1px solid ${colors.border};
     border-radius: 9px;
-    box-shadow: 0 2px 6px rgb(44 40 38 / 12%), 0 6px 20px rgb(44 40 38 / 10%);
+    box-shadow: 0 2px 6px rgb(${colors.shadow} / 12%), 0 6px 20px rgb(${colors.shadow} / 10%);
     font-size: 13px;
   }
   ${filesPanel} ul { margin: 0; padding: 0; list-style: none; }
@@ -671,12 +671,12 @@ export const turnFooterStyles = `
     margin-block-start: -1px;
     padding: 3.5px 4px !important;
     overflow: hidden !important;
-    color: #2c2826 !important;
-    background: #fff !important;
-    border: 1px solid #f3f3f2 !important;
+    color: ${colors.foreground} !important;
+    background: ${colors.background} !important;
+    border: 1px solid ${colors.menuEdge} !important;
     border-radius: 9px !important;
     corner-shape: round;
-    box-shadow: 0 1px 2px rgb(44 40 38 / 15%), 0 3px 5px rgb(44 40 38 / 13%) !important;
+    box-shadow: 0 1px 2px rgb(${colors.shadow} / 15%), 0 3px 5px rgb(${colors.shadow} / 13%) !important;
   }
 
   ${styledMenuItem} {
@@ -688,14 +688,14 @@ export const turnFooterStyles = `
     padding: 0 7.5px !important;
     border: 0 !important;
     border-radius: 5px !important;
-    background: #fff !important;
-    color: #2c2826 !important;
+    background: ${colors.background} !important;
+    color: ${colors.foreground} !important;
     font: 400 14px/20px system-ui, sans-serif !important;
     text-align: start;
   }
 
   ${styledMenuItem}:not(:disabled, [aria-disabled="true"]):is(:hover, :focus-visible) {
-    background: #fafaf9 !important;
+    background: ${colors.raised} !important;
   }
   ${turnMenuItem} > :not(${turnMenuContent}) { display: none !important; }
   ${styledMenu} ${turnMenuContent} {

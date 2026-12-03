@@ -1,6 +1,6 @@
 # Conductor Theme
 
-Conductor Theme brings Conductor’s workspace and conversation design to Paseo. It gives the app a white chat surface, a gray sidebar, and warm accents, then applies the same layout to the workspace and composer. It also adds features to the conversation, including Pele-rendered Mermaid, interactive HTML, and a per-turn file recap.
+Conductor Theme brings Conductor’s workspace and conversation design to Paseo. It pairs a light palette with **Conductor Dark**, a warm charcoal palette for the workspace, composer, and chat. It also adds features to the conversation, including Pele-rendered Mermaid, interactive HTML, and a per-turn file recap.
 
 ![Conductor Theme workspace with chat, a Markdown table, and the file explorer](assets/chat.png)
 
@@ -30,6 +30,12 @@ Conductor Theme brings Conductor’s workspace and conversation design to Paseo.
 
 ![File chips and the expanded list with repo-relative paths and line counts](assets/file-recap.png)
 
+### Conductor Dark
+
+![Conductor Dark with a Pele-rendered Mermaid diagram](assets/dark-mermaid.png)
+
+[Dark model picker and inline HTML](assets/dark-model-picker.png)
+
 ### Mermaid rendered with Pele
 
 ![A Mermaid flowchart rendered by Pele in a Paseo conversation](assets/mermaid-pele.png)
@@ -44,7 +50,7 @@ Conductor Theme brings Conductor’s workspace and conversation design to Paseo.
 paseo plugin add nexmoe/conductor-theme
 ```
 
-Use Paseo 0.16 through 0.18 and enable plugins on your host. Select **Conductor Theme** in **Settings → Appearance** on each device. The daemon needs npm to install locked runtime dependencies.
+Use Paseo 0.16 through 0.18 and enable plugins on your host. In **Settings → Appearance**, select **Conductor Theme** for light or **Conductor Dark** for dark. The daemon needs npm to install locked runtime dependencies.
 
 For platform support and data access, see the [English overview](OVERVIEW.md) or [中文介绍](OVERVIEW.zh-CN.md). The chat layout builds on [Chat Polish](https://github.com/lthieu96/paseo-chat-polish/tree/308b3e4f401222b797cec6a37ff4bbc2f81e9e) by Hieu Le. Its MIT notice is in [LICENSE.chat-polish](LICENSE.chat-polish).
 

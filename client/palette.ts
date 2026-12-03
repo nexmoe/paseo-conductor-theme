@@ -15,11 +15,19 @@ export const mineralPalette = {
   foregroundExtraMuted: "#6c6a69",
 };
 
-export const detailColors = {
-  clay: "#cca694",
-  message: "#594545",
-  secondaryText: "#756e6a",
-  sidebarHeading: "#595656",
-  placeholder: "#78726e",
-  disabledAction: "#c5c3c1",
+export const darkPalette = {
+  background: "#211f1e",
+  foreground: "#ece6e1",
+  raised: "#292625",
+  control: "#302c2a",
+  border: "#433c38",
+  accent: "#d7a68e",
+  mutedForeground: "#b6aaa3",
+  ring: "#c08e76",
+  sidebar: "#262321",
+  sidebarHover: "#352e2b",
+  sidebarSelected: "#3b332f",
+  surface3: "#302824",
+  surface4: "#3b3430",
+  foregroundExtraMuted: "#a49790",
 };

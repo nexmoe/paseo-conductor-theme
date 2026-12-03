@@ -1,6 +1,6 @@
 // The composer's model and thinking pickers: a provider rail, model counts, default levels and descriptions.
 import { Platform } from "react-native";
-import { mineralPalette } from "../../palette";
+import { isConductorSidebar, sidebarToken, workspaceThemeQuery } from "../../workspace-colors";
 import { t } from "../i18n";
 import { BOT_ICON, PROVIDER_ICONS } from "../provider-icons";
 import { within, type ComputedStyle, type DomElement, type MutationObserverClass, type WebDocument } from "./dom";
@@ -28,15 +28,14 @@ const SETTINGS = '[data-testid^="selector-header-settings-"]';
 const MODEL_ROW = '[data-testid^="model-row-"]';
 const HEADER = `${MODEL_POP} [data-cp-part="header"]`;
 
-const mineralSidebar = "--colors-surface-sidebar";
 const usesMineralPicker = (element: DomElement) =>
-  getComputedStyle(element).getPropertyValue(mineralSidebar).trim() === mineralPalette.sidebar;
+  isConductorSidebar(getComputedStyle(element).getPropertyValue(sidebarToken));
 
 export const MODEL_SELECTOR_CSS = `
-@container style(${mineralSidebar}: ${mineralPalette.sidebar}) {
+@container ${workspaceThemeQuery} {
   [data-cp-rail], [data-cp-tip], [data-cp-default], [data-cp-desc] { display: none; }
 }
-@container not style(${mineralSidebar}: ${mineralPalette.sidebar}) {
+@container not (${workspaceThemeQuery}) {
 ${MODEL_POP} { width: 440px !important; min-width: 440px !important; max-width: 440px !important; display: grid !important; grid-template-columns: 172px minmax(0, 1fr); grid-template-rows: auto auto minmax(0, 1fr); border-radius: 12px !important; border-color: var(--cp-rule) !important; overflow: hidden !important; }
 ${MODEL_POP} > div:first-child { display: contents !important; }
 ${MODEL_POP} [data-cp-part="search"] { grid-column: 1 / -1; grid-row: 1; padding: 4px 12px !important; border-bottom: 1px solid var(--cp-rule) !important; }

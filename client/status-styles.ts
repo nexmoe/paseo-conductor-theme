@@ -1,11 +1,11 @@
-import { detailColors } from "./palette";
+import { colors } from "./workspace-colors";
 
 const statusColors = {
-  running: "#aa7c00",
-  needs_input: "#65538d",
-  attention: "#258846",
-  done: "#a97661",
-  failed: "#a54143",
+  running: colors.running,
+  needs_input: colors.needsInput,
+  attention: colors.attention,
+  done: colors.done,
+  failed: colors.failed,
 };
 const statusColorRules = Object.entries(statusColors).map(([bucket, color]) =>
   `[data-testid="sidebar-status-group-${bucket}"] { --mineral-status-color: ${color}; }`
@@ -27,7 +27,7 @@ export const statusStyles = `
   ${statusColorRules}
 
   ${statusGroups} [dir] {
-    color: ${detailColors.sidebarHeading} !important;
+    color: ${colors.sidebarHeading} !important;
     font-weight: 500 !important;
   }
 

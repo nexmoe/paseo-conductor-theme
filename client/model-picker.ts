@@ -1,4 +1,4 @@
-import { detailColors, mineralPalette as palette } from "./palette";
+import { colors, usesConductorTheme } from "./workspace-colors";
 
 const search = ':is([data-testid="model-search-input"], [data-testid="model-search-all-input"])';
 const nativePopover = '[data-testid="combobox-desktop-container"][role="dialog"]';
@@ -31,7 +31,7 @@ export const modelPickerStyles = `
     --mineral-picker-footer-height: 30px;
     --mineral-picker-footer-space: 0px;
     --mineral-picker-inner-end: var(--mineral-picker-shell-inset);
-    --mineral-picker-edge: #eeece9;
+    --mineral-picker-edge: ${colors.pickerEdge};
     box-sizing: border-box;
     padding: var(--mineral-picker-gutter) !important;
     width: min(360px, calc(100vw - 24px)) !important;
@@ -39,11 +39,11 @@ export const modelPickerStyles = `
     max-width: calc(100vw - 24px) !important;
     min-height: 0 !important;
     max-height: min(380px, calc(100vh - 32px)) !important;
-    border: 1px solid #eeece9 !important;
+    border: 1px solid ${colors.pickerEdge} !important;
     border-radius: 12px !important;
-    background: #faf9f7 !important;
-    box-shadow: 0 1px 2px rgb(44 40 38 / 10%), 0 4px 10px -2px rgb(44 40 38 / 18%) !important;
-    color: ${palette.foreground};
+    background: ${colors.pickerSurface} !important;
+    box-shadow: 0 1px 2px rgb(${colors.shadow} / 10%), 0 4px 10px -2px rgb(${colors.shadow} / 18%) !important;
+    color: ${colors.foreground};
   }
 
   ${managementPicker}, ${editPicker} {
@@ -59,7 +59,7 @@ export const modelPickerStyles = `
     z-index: 0;
     border: 1px solid var(--mineral-picker-edge);
     border-radius: 8px;
-    background: ${palette.background};
+    background: ${colors.background};
     pointer-events: none;
   }
 
@@ -83,7 +83,7 @@ export const modelPickerStyles = `
 
   ${pickerHeader} > div:not(:has(${search})) {
     padding-block: 3px !important;
-    border-bottom: 1px solid ${palette.border};
+    border-bottom: 1px solid ${colors.border};
   }
 
   /* Keep the native button in its React tree and place it above the footer padding. */
@@ -123,7 +123,7 @@ export const modelPickerStyles = `
     column-gap: 8px;
     padding-inline: var(--mineral-picker-row-inset);
     border-radius: 6px;
-    color: ${detailColors.secondaryText};
+    color: ${colors.secondaryText};
     font-size: 13px;
   }
 
@@ -140,7 +140,7 @@ export const modelPickerStyles = `
   }
 
   ${managementHeader} ${providerSettings}:is(:hover, :focus-visible) {
-    background: ${palette.sidebarSelected} !important;
+    background: ${colors.sidebarSelected} !important;
   }
 
   ${managementHeader}:is(${editPicker} > div:first-child > div) {
@@ -162,7 +162,7 @@ export const modelPickerStyles = `
     border: 0;
     border-radius: 6px;
     background: transparent;
-    color: ${detailColors.secondaryText};
+    color: ${colors.secondaryText};
     font: inherit;
     font-size: 13px;
     cursor: pointer;
@@ -178,11 +178,11 @@ export const modelPickerStyles = `
   }
 
   ${picker} [${editAction}]:is(:hover, :focus-visible) {
-    background: ${palette.sidebarSelected};
+    background: ${colors.sidebarSelected};
   }
 
   ${picker} [${editAction}]:focus-visible {
-    outline: 2px solid ${palette.ring};
+    outline: 2px solid ${colors.ring};
     outline-offset: -2px;
   }
 
@@ -196,11 +196,11 @@ export const modelPickerStyles = `
   }
 
   ${searchRow}:focus-within {
-    border-bottom-color: #a99a8f !important;
+    border-bottom-color: ${colors.pickerFocus} !important;
   }
 
   ${picker} ${search}::placeholder {
-    color: ${detailColors.placeholder} !important;
+    color: ${colors.placeholder} !important;
   }
 
   ${picker} ${modelRows} {
@@ -222,11 +222,11 @@ export const modelPickerStyles = `
   }
 
   ${picker} ${modelRows}:is(:hover, :focus-visible, [aria-selected="true"]) {
-    background-color: ${palette.sidebarSelected} !important;
+    background-color: ${colors.sidebarSelected} !important;
   }
 
   ${picker} ${modelRows} [dir] + [dir] {
-    color: ${detailColors.secondaryText} !important;
+    color: ${colors.secondaryText} !important;
   }
 
   /* Keep model descriptions in the accessible name and search results. */
@@ -281,13 +281,13 @@ export const modelPickerStyles = `
   }
 
   ${picker} [${actionRow}] > :last-child {
-    color: ${detailColors.secondaryText};
+    color: ${colors.secondaryText};
   }
 
   ${picker} [${actionRow}]::after {
     content: "";
     justify-self: center;
-    color: ${detailColors.secondaryText};
+    color: ${colors.secondaryText};
   }
 
   ${picker} [${actionRow}="menu"]::after {
@@ -299,17 +299,17 @@ export const modelPickerStyles = `
   }
 
   ${picker} [${actionRow}]:is(:hover, :focus-visible) {
-    background: ${palette.sidebarSelected};
+    background: ${colors.sidebarSelected};
   }
 
   ${picker} [${actionRow}]:focus-visible {
-    outline: 2px solid ${palette.ring};
+    outline: 2px solid ${colors.ring};
     outline-offset: -2px;
   }
 
   ${picker} [${actionRow}][aria-expanded="true"] {
-    background: ${palette.sidebarSelected};
-    box-shadow: inset 2px 0 ${detailColors.clay};
+    background: ${colors.sidebarSelected};
+    box-shadow: inset 2px 0 ${colors.clay};
   }
 
   [${effortMenu}] {
@@ -320,10 +320,10 @@ export const modelPickerStyles = `
     min-width: 0 !important;
     max-width: calc(100vw - 24px) !important;
     max-height: calc(100vh - 24px) !important;
-    border: 1px solid ${palette.border} !important;
+    border: 1px solid ${colors.border} !important;
     border-radius: 10px !important;
-    background-color: ${palette.background} !important;
-    box-shadow: 0 5px 16px rgb(44 40 38 / 13%) !important;
+    background-color: ${colors.background} !important;
+    box-shadow: 0 5px 16px rgb(${colors.shadow} / 13%) !important;
   }
 
   [${effortMenu}] [role="button"] {
@@ -331,11 +331,6 @@ export const modelPickerStyles = `
     border-radius: 5px;
   }
 `;
-
-function isMineralTheme(element: HTMLElement): boolean {
-  return getComputedStyle(element).getPropertyValue("--colors-surface-sidebar").trim() ===
-    palette.sidebar;
-}
 
 function getUsableControl(root: HTMLElement | null, selector: string): HTMLElement | null {
   const control = root?.querySelector<HTMLElement>(selector);
@@ -457,7 +452,7 @@ export function installModelPickerActions(): () => void {
     actionPanel?.remove();
     actionPanel = null;
     openedPicker = dialog;
-    if (!dialog || !isMineralTheme(dialog)) return;
+    if (!dialog || !usesConductorTheme(dialog)) return;
 
     // A retained pane can contain another composer. Bind controls only to the
     // composer the user interacted with, or to the sole visible model trigger.

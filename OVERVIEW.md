@@ -1,7 +1,21 @@
-Conductor Theme brings Conductor’s workspace and chat design to Paseo. It applies a warm light palette and restyles the sidebar, workspace header, tabs, file explorer, and composer on desktop and in wide browsers.
+Conductor Theme brings Conductor’s workspace and chat design to Paseo. The light palette uses a white conversation area, a soft gray sidebar, and warm brown accents. On desktop and in wide browsers, the theme also restyles the workspace header, tabs, file explorer, Git diff, composer, and model picker.
 
-The conversation layout groups tool steps, folds long replies, and shows the files changed during a turn. It also renders Markdown code, charts, diagrams, and image previews. On narrow browsers, a chat outline lets you jump between loaded messages. The native iOS and Android apps support the palette, grouped steps, and expandable file recaps.
+## Conversation
 
-Select Conductor Theme in Settings → Appearance on each device. It supports Paseo 0.16 through 0.18. The daemon needs npm to prepare the plugin. The plugin requires no separate account or token.
+- Tool calls, reasoning, and progress updates can appear in one expandable group. The summary counts edits, reads, commands, and other actions. Open it to inspect details such as shell output and inline file diffs.
+- Completed turns show changed files with added and removed line counts. Select a file chip to see its path. On desktop and web, the turn menu also brings together forking into a new tab or workspace and resetting the conversation where the provider supports it.
+- Desktop and web render inline code and fenced code in your prompts, collapse long prompts, and offer plain text or Markdown when you select text in a reply. The Command Center can copy the last turn as Markdown and jump to the previous or next prompt.
 
-File recaps read the current agent turn and use local Git commands to inspect workspace changes. Image previews read image files from the daemon and send them to the connected Paseo client. New agent sessions get a local HTML rendering tool for desktop and web. Its input can be retained in the agent provider’s transcript. Rendered pages are cached on the daemon and can load external assets referenced in the HTML. The plugin can check page layout with a supported Chrome headless shell already on the daemon.
+## Diagrams, pages, and images
+
+- Mermaid fences render as SVG through Pele on the Paseo daemon. Desktop and web keep the diagram in the conversation, with zoom and fullscreen. A redraw control can retry a failed diagram. The source stays available when Pele cannot render it.
+- New agent sessions get a local `html_render` tool. Agents can publish a chart, interactive table, or small HTML page inside a desktop or web conversation. The page can also open in fullscreen or in a browser. If the daemon already has a supported Chrome Headless Shell, agents can preview the layout at chat widths before publishing.
+- Image attachments and image links in replies can appear as thumbnails with a full-size viewer. The viewer supports browsing multiple images in a reply.
+
+## Setup and data
+
+Use Paseo 0.16 through 0.18. Enable plugins on the host, then select **Conductor Theme** in **Settings → Appearance** on each device. The daemon needs npm to prepare the locked dependencies. The plugin needs no separate account or token.
+
+In a narrow browser, the chat outline jumps to loaded prompts. Native iOS and Android apps support the palette, grouped steps, and expandable file recaps. The Pele and inline HTML views require desktop or web.
+
+File recaps inspect the current turn and local Git changes. The daemon renders Mermaid source and returns SVG to the Paseo client. It reads local images when the client requests a preview. The HTML tool caches pages on the daemon. Inputs can remain in the agent provider’s transcript. Rendered pages can load external assets referenced in the HTML.

@@ -14,7 +14,7 @@ Conductor Theme 把 Conductor 的工作区和聊天设计带到 Paseo。浅色�
 
 ## 使用和数据
 
-支持 Paseo 0.16 至 0.18。启用主机插件后，在各设备的**设置 → 外观**选择浅色 **Conductor Theme** 或深色 **Conductor Dark**。守护进程需要 npm 安装锁定的依赖。插件无需单独的账号或令牌。
+支持 Paseo 0.16 至 0.18。启用主机插件后，在各设备的**设置 → 外观**选择 **Conductor Auto**，主题会跟随本机系统切换。也可以固定使用浅色 **Conductor Theme** 或深色 **Conductor Dark**。守护进程需要 npm 安装锁定的依赖。插件无需单独的账号或令牌。
 
 窄屏浏览器可通过聊天目录跳到已加载的消息。iOS 和 Android 原生端支持主题配色、步骤合并和可展开的文件概况。Pele 图表和内联 HTML 视图使用桌面或网页端。
 

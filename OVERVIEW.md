@@ -14,7 +14,7 @@ Conductor Theme brings Conductor’s workspace and chat design to Paseo. The lig
 
 ## Setup and data
 
-Use Paseo 0.16 through 0.18. Enable plugins on the host, then choose **Conductor Theme** for light or **Conductor Dark** in **Settings → Appearance** on each device. The daemon needs npm to prepare the locked dependencies. The plugin needs no separate account or token.
+Use Paseo 0.16 through 0.18. Enable plugins on the host, then select **Conductor Auto** in **Settings → Appearance** on each device to follow the operating system. **Conductor Theme** and **Conductor Dark** are fixed light and dark options. The daemon needs npm to prepare the locked dependencies. The plugin needs no separate account or token.
 
 In a narrow browser, the chat outline jumps to loaded prompts. Native iOS and Android apps support the palette, grouped steps, and expandable file recaps. The Pele and inline HTML views require desktop or web.
 

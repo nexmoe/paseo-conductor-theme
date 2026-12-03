@@ -50,7 +50,7 @@ Conductor Theme brings Conductor’s workspace and conversation design to Paseo.
 paseo plugin add nexmoe/conductor-theme
 ```
 
-Use Paseo 0.16 through 0.18 and enable plugins on your host. In **Settings → Appearance**, select **Conductor Theme** for light or **Conductor Dark** for dark. The daemon needs npm to install locked runtime dependencies.
+Use Paseo 0.16 through 0.18 and enable plugins on your host. In **Settings → Appearance**, select **Conductor Auto** to follow your system. Choose **Conductor Theme** for fixed light or **Conductor Dark** for fixed dark. The daemon needs npm to install locked runtime dependencies.
 
 For platform support and data access, see the [English overview](OVERVIEW.md) or [中文介绍](OVERVIEW.zh-CN.md). The chat layout builds on [Chat Polish](https://github.com/lthieu96/paseo-chat-polish/tree/308b3e4f401222b797cec6a37ff4bbc2f81e9e) by Hieu Le. Its MIT notice is in [LICENSE.chat-polish](LICENSE.chat-polish).
 

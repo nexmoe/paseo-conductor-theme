@@ -1,46 +1,10 @@
 # Conductor Theme
 
-Conductor Theme brings Conductor’s workspace and conversation design to Paseo. It pairs a light palette with **Conductor Dark**, a warm charcoal palette for the workspace, composer, and chat. It also adds features to the conversation, including Pele-rendered Mermaid, interactive HTML, and a per-turn file recap.
+[Paseo Plugin Registry](https://paseo.sh/plugins/nexmoe/conductor-theme) · [Overview (EN)](OVERVIEW.md) · [中文介绍](OVERVIEW.zh-CN.md)
+
+Conductor workspace and chat theme plugin for [Paseo](https://paseo.sh). It provides light (**Conductor Theme**), dark (**Conductor Dark**), and system-following (**Conductor Auto**) palettes across desktop, web, iOS, and Android. Beyond restyling the workspace and composer, it groups tool steps, adds per-turn Git file recaps, renders Mermaid diagrams to SVG with [Pele](https://www.npmjs.com/package/pele), and exposes an inline HTML tool (`html_render`) to agents.
 
 ![Conductor Theme workspace with chat, a Markdown table, and the file explorer](assets/chat.png)
-
-## What changes
-
-| Area | Behavior |
-| --- | --- |
-| Workspace | Restyles the sidebar, workspace header, tabs, explorer, Git diff, and workspace menus. The wide layout gives files and changes a separate rail alongside the main pane. |
-| Composer | Restyles the input, toolbar controls, and permission prompts. |
-| Timeline | Combines tools, reasoning, and progress into expandable groups. Summaries count reads, edits, and commands, and expanded rows can show shell output or inline diffs. |
-| Completed turns | File chips show added and removed line counts, fold extra files into `+N more`, and open files on click. The turn menu keeps fork-to-tab, fork-to-workspace, and provider-supported reset together. |
-| Prompts and replies | Renders inline code and fenced blocks in user messages, folds long prompts, and lets you copy selections as text or Markdown. In the Command Center, copy the last turn as Markdown or jump to another prompt. |
-| Mermaid | On desktop and web, the daemon uses [Pele](https://www.npmjs.com/package/pele) to turn Mermaid into SVG. Diagrams stay inline with zoom, source, and fullscreen controls. Redraw retries a failed render. |
-| HTML | New agent sessions receive `html_render` for inline charts, tables, and small interactive pages. Open the result fullscreen or in a browser. A compatible local Chrome Headless Shell also enables layout preview. |
-| Images | Groups image previews and opens them in a full-size viewer. Browse multiple images in the same reply. |
-| Narrow web and native | The narrow web layout has a prompt outline. iOS and Android support the palette, workspace header, tabs, sidebar, composer styling, grouped steps, and expandable per-file recaps. |
-
-## Screenshots
-
-| Workspace and chat | Conversation tools |
-| --- | --- |
-| [Workspace and Git diff](assets/workspace.png) | [Expanded tool steps](assets/tool-steps.png) |
-| [Mobile web chat outline](assets/mobile-web.png) | [Formatted prompts and copy as Markdown](assets/copy-markdown.png) |
-| [Fork and reset actions](assets/turn-actions.png) | |
-
-### File changes in a completed turn
-
-![File chips and the expanded list with repo-relative paths and line counts](assets/file-recap.png)
-
-### Conductor Dark
-
-![Conductor Dark with a Pele-rendered Mermaid diagram](assets/dark-mermaid.png)
-
-### Mermaid rendered with Pele
-
-![A Mermaid flowchart rendered by Pele in a Paseo conversation](assets/mermaid-pele.png)
-
-### HTML inside a conversation
-
-![A chart rendered in the conversation by html_render](assets/inline-html.png)
 
 ## Install
 
@@ -48,9 +12,93 @@ Conductor Theme brings Conductor’s workspace and conversation design to Paseo.
 paseo plugin add nexmoe/conductor-theme
 ```
 
-Use Paseo 0.16 or later and enable plugins on your host. In **Settings → Appearance**, select **Conductor Auto** to follow your system. Choose **Conductor Theme** for fixed light or **Conductor Dark** for fixed dark. The daemon needs npm to install locked runtime dependencies.
+Or install directly from GitHub:
 
-For platform support and data access, see the [English overview](OVERVIEW.md) or [中文介绍](OVERVIEW.zh-CN.md). The chat layout builds on [Chat Polish](https://github.com/lthieu96/paseo-chat-polish/tree/308b3e4f401222b797cec6a37ff4bbc2f81e9e) by Hieu Le. Its MIT notice is in [LICENSE.chat-polish](LICENSE.chat-polish).
+```sh
+paseo plugin add github:nexmoe/paseo-conductor-theme
+```
+
+Requirements:
+
+- **Paseo 0.16 or later** with plugins enabled on the host. Clickable file-recap chips require Paseo 0.19 or later.
+- **npm** on the daemon host to install locked runtime dependencies (`pele`, `diff`, `sharp`, `zod`). No separate account or API token is required.
+
+After installation, open **Settings → Appearance** on each device and select a theme:
+
+| Theme | Behavior | Palette |
+| --- | --- | --- |
+| **Conductor Auto** | Follows OS light/dark appearance | Switches between light and dark automatically |
+| **Conductor Theme** | Fixed light theme | `#ffffff` canvas, `#fdfcfc` sidebar, `#805d50` accent |
+| **Conductor Dark** | Fixed dark theme | `#211f1e` canvas, `#262321` sidebar, `#d7a68e` accent |
+
+## What changes
+
+| Area | Behavior |
+| --- | --- |
+| Workspace | Restyles the sidebar, workspace header, tabs, explorer, Git diff, and workspace menus. Wide layouts place files and changes in a separate rail beside the main pane. |
+| Composer | Restyles the input card, toolbar controls, and permission prompts. |
+| Timeline | Combines tool calls, reasoning, and progress updates into expandable groups. Summaries count reads, edits, commands, and other actions; expanded rows show shell output and inline diffs. |
+| Completed turns | Displays changed files with added and removed line counts, folds extra files into `+N more`, and opens files in Paseo on click (Paseo 0.19+). The turn menu groups fork-to-tab, fork-to-workspace, and provider-supported reset. |
+| Prompts and replies | Renders inline code and fenced blocks in user messages, folds long prompts, and adds a selection menu to copy as plain text or Markdown. |
+| Mermaid | Renders Mermaid code fences to SVG on the daemon with [Pele](https://www.npmjs.com/package/pele). Diagrams stay inline with zoom, fullscreen, source view, and redraw controls, and follow the active light or dark theme. |
+| Inline HTML | Adds the `html_render` MCP tool to new agent sessions for inline charts, tables, and interactive pages, with fullscreen, copy HTML, and open-in-browser actions. |
+| Images | Groups image previews and opens them in a full-size viewer with zoom and multi-image navigation. |
+| Localization | UI labels and summaries follow Paseo’s locale in English and Simplified Chinese (`zh-CN`). |
+
+## Screenshots
+
+| Conductor Dark | Workspace and Git diff |
+| --- | --- |
+| ![Conductor Dark with a Pele-rendered Mermaid diagram](assets/dark-mermaid.png) | ![Workspace layout with Git diff view](assets/workspace.png) |
+
+| Mermaid rendered with Pele | Inline HTML (`html_render`) |
+| --- | --- |
+| ![A Mermaid flowchart rendered by Pele in a Paseo conversation](assets/mermaid-pele.png) | ![A chart rendered in the conversation by html_render](assets/inline-html.png) |
+
+| File changes in a completed turn | Expanded tool steps |
+| --- | --- |
+| ![File chips and the expanded list with repo-relative paths and line counts](assets/file-recap.png) | ![Expanded tool steps with inline details](assets/tool-steps.png) |
+
+<details>
+<summary>More screenshots (prompts, turn actions, mobile web)</summary>
+
+| Formatted prompts and copy as Markdown | Fork and reset actions |
+| --- | --- |
+| ![Formatted prompts and copy as Markdown](assets/copy-markdown.png) | ![Fork and reset actions in the turn menu](assets/turn-actions.png) |
+
+**Mobile web prompt outline**
+
+<img src="assets/mobile-web.png" width="320" alt="Mobile web chat outline">
+
+</details>
+
+## Platform support
+
+| Capability | Desktop & Web | Narrow Web | iOS & Android |
+| --- | :---: | :---: | :---: |
+| Light, dark, and auto palettes | Yes | Yes | Yes |
+| Workspace header, tabs, sidebar, and composer restyling | Yes | Yes | Yes |
+| Separate Explorer rail in wide layouts | Yes | — | — |
+| Grouped tool steps and expandable file recaps | Yes | Yes | Yes |
+| Full-size image viewer | Yes | Yes | Yes |
+| Copy last turn as Markdown (Command Center) | Yes | Yes | Yes |
+| Formatted user prompts, selection copy, and prompt jump | Yes | Yes | — |
+| Prompt outline drawer | — | Yes | — |
+| Pele Mermaid diagrams and `html_render` inline pages | Yes | Yes | — |
+
+## Shortcuts and Command Center
+
+- `⌥⌘↑` / `⌥⌘↓` (desktop and web): jump to the previous or next user prompt.
+- **Command Center** (agent context):
+  - **Previous prompt** / **Next prompt** (desktop and web)
+  - **Copy last turn as Markdown** (desktop, web, iOS, and Android)
+
+## Data and local rendering
+
+- **Workspace files**: file recaps inspect the turn timeline and local Git worktree changes. When multiple turns run concurrently in the same checkout, indirect worktree diffing is skipped so edits are not misattributed.
+- **Mermaid**: the daemon renders Mermaid source to SVG locally with Pele (`links: false`, `images: false`) without external network requests.
+- **Images**: local image files (up to 12 MB) are read on demand through the daemon RPC when previews are requested.
+- **Inline HTML**: the plugin runs a loopback MCP and preview server on `127.0.0.1` protected by a bearer token (`html_render` is preapproved on `claude`, `codex`, and `opencode` base providers). Rendered pages are cached locally and served under a sandboxed CSP; pages may load external resources referenced in their HTML. If a compatible local Chrome Headless Shell (`156.0.8078.47`) is installed, agents also get `html_preview` to check layouts at 700px and 360px widths before publishing.
 
 ## Develop
 
@@ -59,3 +107,15 @@ npm ci --ignore-scripts
 npm run typecheck
 npm test
 ```
+
+Install and reload from a local checkout:
+
+```sh
+paseo plugin install /absolute/path/to/paseo-conductor-theme
+paseo plugin reload paseo-mineral-light
+```
+
+## Credits
+
+- The chat layout and inline HTML workflow build on [Chat Polish](https://github.com/lthieu96/paseo-chat-polish/tree/308b3e4f401222b797cec6a37ff4bbc2f81e9e) by Hieu Le. Its MIT notice is in [LICENSE.chat-polish](LICENSE.chat-polish).
+- Mermaid rendering uses [Pele](https://www.npmjs.com/package/pele).

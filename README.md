@@ -31,20 +31,6 @@ After installation, open **Settings → Appearance** on each device and select a
 | **Conductor Theme** | Fixed light theme | `#ffffff` canvas, `#fdfcfc` sidebar, `#805d50` accent |
 | **Conductor Dark** | Fixed dark theme | `#211f1e` canvas, `#262321` sidebar, `#d7a68e` accent |
 
-## What changes
-
-| Area | Behavior |
-| --- | --- |
-| Workspace | Restyles the sidebar, workspace header, tabs, explorer, Git diff, and workspace menus. Wide layouts place files and changes in a separate rail beside the main pane. |
-| Composer | Restyles the input card, toolbar controls, and permission prompts. |
-| Timeline | Combines tool calls, reasoning, and progress updates into expandable groups. Summaries count reads, edits, commands, and other actions; expanded rows show shell output and inline diffs. |
-| Completed turns | Displays changed files with added and removed line counts, folds extra files into `+N more`, and opens files in Paseo on click (Paseo 0.19+). The turn menu groups fork-to-tab, fork-to-workspace, and provider-supported reset. |
-| Prompts and replies | Renders inline code and fenced blocks in user messages, folds long prompts, and adds a selection menu to copy as plain text or Markdown. |
-| Mermaid | Renders Mermaid code fences to SVG on the daemon with [Pele](https://www.npmjs.com/package/pele). Diagrams stay inline with zoom, fullscreen, source view, and redraw controls, and follow the active light or dark theme. |
-| Inline HTML | Adds the `html_render` MCP tool to new agent sessions for inline charts, tables, and interactive pages, with fullscreen, copy HTML, and open-in-browser actions. |
-| Images | Groups image previews and opens them in a full-size viewer with zoom and multi-image navigation. |
-| Localization | UI labels and summaries follow Paseo’s locale in English and Simplified Chinese (`zh-CN`). |
-
 ## Screenshots
 
 | Conductor Dark | Workspace and Git diff |
@@ -71,6 +57,20 @@ After installation, open **Settings → Appearance** on each device and select a
 <img src="assets/mobile-web.png" width="320" alt="Mobile web chat outline">
 
 </details>
+
+## What changes
+
+| Area | Behavior |
+| --- | --- |
+| Workspace | Restyles the sidebar, workspace header, tabs, explorer, Git diff, and workspace menus. Wide layouts place files and changes in a separate rail beside the main pane. |
+| Composer | Restyles the input card, toolbar controls, and permission prompts. |
+| Timeline | Combines tool calls, reasoning, and progress updates into expandable groups. Summaries count reads, edits, commands, and other actions; expanded rows show shell output and inline diffs. |
+| Completed turns | Displays changed files with added and removed line counts, folds extra files into `+N more`, and opens files in Paseo on click (Paseo 0.19+). The turn menu groups fork-to-tab, fork-to-workspace, and provider-supported reset. |
+| Prompts and replies | Renders inline code and fenced blocks in user messages, folds long prompts, and adds a selection menu to copy as plain text or Markdown. |
+| Mermaid | Renders Mermaid code fences to SVG on the daemon with [Pele](https://www.npmjs.com/package/pele). Diagrams stay inline with zoom, fullscreen, source view, and redraw controls, and follow the active light or dark theme. |
+| Inline HTML | Adds the `html_render` MCP tool to new agent sessions for inline charts, tables, and interactive pages, with fullscreen, copy HTML, and open-in-browser actions. |
+| Images | Groups image previews and opens them in a full-size viewer with zoom and multi-image navigation. |
+| Localization | UI labels and summaries follow Paseo’s locale in English and Simplified Chinese (`zh-CN`). |
 
 ## Platform support
 

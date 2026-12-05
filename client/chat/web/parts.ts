@@ -1,14 +1,17 @@
 // Tags Paseo's parts (data-cp-part and friends) so the restyle's CSS can name them without :has() or positional selectors.
 import { tagContextCard } from "./context-card";
-import { within, type ComputedStyle, type DomElement, type ResizeObserverClass, type WebDocument } from "./dom";
+import { within, type ComputedStyle, type DomElement, type MutationObserverClass, type ResizeObserverClass, type WebDocument } from "./dom";
 import { rowIconMask } from "./icons";
-import { ACTION, BG_PANEL, CHIP, CTX, PERMISSION, PLAN, PRIMARY, ROW, ROW_HEAD, ROW_ICON, SECONDARY, SETTINGS_PANE, SLASH, SLASH_GLIDE_MS, SURFACE, USAGE } from "./selectors";
+import { ACTION, BG_PANEL, CHIP, CTX, MODEL_PICKER_CONTENT, PERMISSION, PLAN, POP, PRIMARY, ROW, ROW_HEAD, ROW_ICON, SECONDARY, SETTINGS_PANE, SLASH, SLASH_GLIDE_MS, SURFACE, USAGE } from "./selectors";
 
 declare const document: WebDocument;
 declare function getComputedStyle(el: DomElement): ComputedStyle;
+declare const MutationObserver: MutationObserverClass;
 declare const ResizeObserver: ResizeObserverClass;
 declare function matchMedia(query: string): { matches: boolean };
 declare function setTimeout(cb: () => void, ms: number): number;
+
+const isModelPicker = (el: DomElement) => el.matches(MODEL_PICKER_CONTENT) || !!el.querySelector(MODEL_PICKER_CONTENT);
 
 const label = (button: DomElement | null | undefined) => Array.from(button?.querySelectorAll("*") ?? []).find((el) => !el.firstElementChild && el.textContent?.trim());
 
@@ -76,7 +79,6 @@ const PARTS: Array<[string, (el: DomElement) => DomElement | null | undefined, s
   // A limit row: its label row, bar and reset line. The bar is the child holding just its fill (a balance row may have none).
   ['[data-cp-part="usage-limits"] > div', (el) => el, "limit-body"],
   ['[data-cp-part="limit-body"] > div', (el) => (el.children.length === 1 && !el.firstElementChild?.firstElementChild && !el.textContent ? el : null), "limit-bar"],
-  ['[data-testid^="model-row-"] > div > div:nth-child(2)', (el) => el, "model-text"],
 ];
 
 const slashCards = new WeakSet<DomElement>();
@@ -185,6 +187,7 @@ function tagSettings(roots: DomElement[]) {
       if (portal.matches(APP_ROOT)) return [];
       return [root, ...Array.from(root.querySelectorAll("*")), ...ancestors];
     }))) {
+      if (isModelPicker(el) || el.closest(MODEL_PICKER_CONTENT)) continue;
       if (el.hasAttribute("data-cp-setting-menu") || (el.hasAttribute("data-cp-part") && !el.matches(SURFACE)) || el.tagName === "BUTTON" || el.getAttribute("role") === "button") continue;
       const style = getComputedStyle(el);
       if (style.position !== "absolute" && style.position !== "fixed") continue;
@@ -227,6 +230,19 @@ export function runningRemoved(nodes: Array<{ from: DomElement }>) {
 
 /** Tags the parts above, for selectors that would otherwise need :has() or a slow "X *". */
 export function tagParts(roots: DomElement[]) {
+  for (const box of new Set([
+    ...within(roots, '[data-testid="combobox-desktop-container"]'),
+    ...roots.map((root) => root.closest('[data-testid="combobox-desktop-container"]')).filter((el): el is DomElement => !!el),
+  ])) {
+    if (isModelPicker(box)) {
+      box.removeAttribute("data-cp-surface");
+      box.removeAttribute("data-cp-combobox");
+      for (const row of Array.from(box.querySelectorAll("[data-cp-lit]"))) row.removeAttribute("data-cp-lit");
+    } else {
+      box.setAttribute("data-cp-combobox", "");
+      box.setAttribute("data-cp-surface", "");
+    }
+  }
   tagSettings(roots);
   for (const [child, parentOf, part] of PARTS) for (const el of within(roots, child)) parentOf(el)?.setAttribute("data-cp-part", part);
   for (const el of within(roots, SURFACE)) el.setAttribute("data-cp-surface", "");
@@ -322,6 +338,31 @@ export function tagParts(roots: DomElement[]) {
   // Also when only its text re-renders, so the card is an ancestor of the root.
   for (const card of new Set([...within(roots, CTX), ...roots.map((root) => root.closest(CTX))])) if (card) tagContextCard(card);
   for (const panel of new Set([...within(roots, BG_PANEL), ...roots.map((root) => root.closest(BG_PANEL))])) if (panel) tagBackgroundWork(panel);
+}
+
+/**
+ * Paseo lights a picker's hovered or keyboard-active row with the raised color, through generated classes CSS can't name.
+ * The surfaces are raised now, so tag the lit row (data-cp-lit) whenever a row's class changes; CSS draws it a step up.
+ */
+const watchedSurfaces = new WeakSet<DomElement>();
+export function markLitRows(roots: DomElement[]) {
+  for (const surface of within(roots, `${POP}, [data-testid="command-center-panel"]`)) {
+    if (watchedSurfaces.has(surface)) continue;
+    watchedSurfaces.add(surface);
+    const mark = () => {
+      if (surface.matches('[data-testid="combobox-desktop-container"]') && isModelPicker(surface)) {
+        for (const row of Array.from(surface.querySelectorAll("[data-cp-lit]"))) row.removeAttribute("data-cp-lit");
+        return;
+      }
+      for (const row of Array.from(surface.querySelectorAll("button"))) {
+        // Measure Paseo's own color, not the one data-cp-lit paints.
+        row.removeAttribute("data-cp-lit");
+        if (getComputedStyle(row).backgroundColor !== "rgba(0, 0, 0, 0)") row.setAttribute("data-cp-lit", "");
+      }
+    };
+    new MutationObserver(mark).observe(surface, { subtree: true, childList: true, attributes: true, attributeFilter: ["class"] });
+    mark();
+  }
 }
 
 /**

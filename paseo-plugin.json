@@ -3,7 +3,7 @@
   "name": "Conductor Theme",
   "description": "Light and dark Conductor workspace and chat themes for Paseo, with Pele-rendered Mermaid and inline HTML.",
   "requirements": {
-    "paseo": ">=0.16.0 <0.19.0"
+    "paseo": ">=0.16.0"
   },
   "build": [
     [
@@ -16,13 +16,11 @@
   "media": [
     "assets/chat.png",
     "assets/dark-mermaid.png",
-    "assets/dark-model-picker.png",
     "assets/mermaid-pele.png",
     "assets/inline-html.png",
     "assets/file-recap.png",
     "assets/tool-steps.png",
     "assets/workspace.png",
-    "assets/model-picker.png",
     "assets/copy-markdown.png",
     "assets/turn-actions.png",
     "assets/mobile-web.png"

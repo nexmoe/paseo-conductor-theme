@@ -12,11 +12,9 @@ const title = '[data-testid="workspace-header-title"]';
 const tabsTrigger = '[data-testid="workspace-tab-switcher-trigger"]';
 const headerRow = `div:has(> div > ${title}):has(> div > ${tabsTrigger})`;
 const header = `div:has(> div > div > ${title}):has(> div > div > ${tabsTrigger})`;
-const modelHeader = '[data-testid="agent-controls-model-sheet"]';
 const tabSheetAction = '[data-testid="workspace-tab-switcher-new-agent"]';
-const sheetContent = `[role="slider"]:has(:is(${modelHeader}, ${tabSheetAction}))`;
-const sheetBackground = `div:has(> div > [role="slider"] :is(${modelHeader}, ${tabSheetAction})) > div:first-child`;
-const modelSearch = ':is([data-testid="model-search-input"], [data-testid="model-search-all-input"])';
+const sheetContent = `[role="slider"]:has(${tabSheetAction})`;
+const sheetBackground = `div:has(> div > [role="slider"] ${tabSheetAction}) > div:first-child`;
 const tabRowMenu = '[data-testid^="workspace-tab-menu-"][data-testid$="-trigger"]';
 
 export const mobileOutlineBaseStyles = `
@@ -64,22 +62,6 @@ export const mobileWorkspaceStyles = `
     }
 
     ${sheetContent} :is(${tabSheetAction}, [data-testid="workspace-tab-switcher-new-terminal"]) {
-      min-block-size: 44px;
-      border-radius: 8px !important;
-    }
-
-    ${modelHeader} {
-      margin-inline: 12px;
-      border: 1px solid ${colors.border};
-      border-radius: 10px;
-      background-color: ${colors.background} !important;
-    }
-
-    ${modelHeader} ${modelSearch} {
-      font-size: 16px !important;
-    }
-
-    ${sheetContent} :is([data-testid^="model-row-"], [data-testid^="model-profile-row-"]) {
       min-block-size: 44px;
       border-radius: 8px !important;
     }

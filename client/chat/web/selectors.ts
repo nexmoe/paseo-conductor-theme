@@ -1,6 +1,5 @@
 /** Paseo's DOM as the restyle knows it: testIDs, markdown marks and the parts tagParts tags. One place to fix when Paseo's markup moves. */
 
-export const TAG = "data-chat-polish";
 // Assistant replies, plus the plan body Paseo renders with the same markdown (tagged in tagParts: a positional pseudo-class here
 // would be tested on every ancestor of every markdown node).
 export const MSG = ':is([data-testid="assistant-message"], [data-cp-plan-md])';
@@ -47,7 +46,10 @@ export const SECONDARY = ':is([data-testid="permission-request-deny"], [data-tes
 // Other permission actions, such as "Implement with Auto" on plans (Paseo 0.13) or OpenCode's "Allow once"; either variant.
 export const ACTION = '[data-testid^="permission-request-action-"]';
 export const WORKING_BOX = '[data-cp-part="loader"]';
-export const SURFACE = ':is([data-testid="combobox-desktop-container"], [data-cp-part="menu"], [role="menu"], [role="listbox"], [data-testid="command-center-panel"])';
+export const MODEL_PICKER_CONTENT =
+  '[data-testid="model-picker"], [data-testid="compact-model-list"], [data-testid="compact-provider-list"], [data-testid="model-search-input"], [data-testid="model-search-all-input"], [data-testid="agent-controls-model-sheet"], [data-testid="model-selector-sheet"]';
+export const POP = "[data-cp-combobox]";
+export const SURFACE = `:is(${POP}, [data-cp-part="menu"], [role="menu"], [role="listbox"], [data-testid="command-center-panel"])`;
 // A SURFACE as an ancestor, tagged by tagParts. Its testIDs and roles sit on most ancestors, so `${SURFACE} x` walked every ancestor of
 // every x in the page; a rare attribute lets the browser reject them at once (plugin CSS cost of a full style recalc: ~9ms to ~4ms at 1.8k nodes).
 export const IN_SURFACE = "[data-cp-surface]";
@@ -56,4 +58,3 @@ export const SETTINGS_PANE = '[data-testid="settings-detail-pane"]';
 export const TRACK_PANEL = ':is([data-testid="subagents-track-header-panel"], [data-testid="agent-task-list-header-panel"], [data-testid="background-work-panel"])';
 // The panel the composer's background tasks pill opens (Paseo 0.16): a MenuSurface whose rows are plain views.
 export const BG_PANEL = '[data-testid="background-work-panel"]';
-export const POP ='[data-testid="combobox-desktop-container"]';

@@ -2,7 +2,6 @@ import type { PluginClientContext } from "@getpaseo/plugin/client";
 import { Platform } from "react-native";
 import { menuStyles } from "./menu-styles";
 import { colors, usageMeterStroke, workspaceColorStyles, workspaceThemeQuery } from "./workspace-colors";
-import { installModelPickerActions, modelPickerStyles } from "./model-picker";
 import { installMobileOutline, mobileOutlineBaseStyles, mobileWorkspaceStyles } from "./mobile-web";
 import { statusStyles } from "./status-styles";
 import { installTurnFooter, turnFooter, turnFooterBaseStyles, turnFooterStyles } from "./turn-footer-web";
@@ -115,7 +114,6 @@ export function installWorkspaceStyles(client: PluginClientContext): () => void 
 
       @media ${isDesktop ? "all" : wideWorkspaceQuery} {
       ${statusStyles}
-      ${modelPickerStyles}
 
       ${headerRow} {
         min-block-size: ${toolbarHeight}px;
@@ -468,10 +466,6 @@ export function installWorkspaceStyles(client: PluginClientContext): () => void 
         opacity: 1;
       }
 
-      ${composer} [data-testid="combined-model-selector-model-label"] {
-        color: ${colors.foreground} !important;
-      }
-
       ${contextMeter} svg circle:not([stroke-dasharray]) {
         stroke: ${colors.border} !important;
       }
@@ -538,23 +532,9 @@ export function installWorkspaceStyles(client: PluginClientContext): () => void 
   `;
   document.head.appendChild(style);
   const removeTurnFooter = installTurnFooter(() => client.i18n.locale);
-  const wideWorkspace = window.matchMedia(wideWorkspaceQuery);
-  let removeModelPickerActions: (() => void) | undefined;
-  const syncModelPickerActions = () => {
-    if (isDesktop || wideWorkspace.matches) {
-      removeModelPickerActions ??= installModelPickerActions();
-    } else {
-      removeModelPickerActions?.();
-      removeModelPickerActions = undefined;
-    }
-  };
-  syncModelPickerActions();
-  if (!isDesktop) wideWorkspace.addEventListener("change", syncModelPickerActions);
   const removeMobileOutline = isDesktop ? undefined : installMobileOutline();
   return () => {
     removeTurnFooter();
-    wideWorkspace.removeEventListener("change", syncModelPickerActions);
-    removeModelPickerActions?.();
     removeMobileOutline?.();
     style.remove();
   };

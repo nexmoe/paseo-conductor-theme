@@ -1,15 +1,16 @@
 import type { PluginTimelineData } from "@getpaseo/plugin";
-import type { PluginClientContext } from "@getpaseo/plugin/client";
+import type { PluginClientContext, PluginComposerItemProps } from "@getpaseo/plugin/client";
 import { copyText, useToast, type ToastApi } from "@getpaseo/plugin/client/ui";
 import { useEffect } from "react";
 import { Platform } from "react-native";
 import { renderDiagram } from "../../shared/diagram";
 import { recapSchema } from "../../shared/recap";
+import { syncNativeTheme } from "../native";
 import { clearImageCache } from "./images";
 import { agentEventData, imageData, turnMarkdown, imagesSchema, noticeData, noticeSchema, planSchema, stepsSchema, thoughtSchema, todoData, todoSchema, toolData, toolSchema } from "./model";
 import { followAgent, isTurnTrigger, onShownAgent, onStaleSteps, onUnplacedStep, placeStep, resetMade, setReplyFolding, stepKey, type Phase } from "./steps";
 import { currentLanguage, followLocale, t } from "./i18n";
-import { bindPromptKeys, centerControlText, clampUserMessages, renderUserMarkdown, jumpToPrompt, openAgentIds, subagentPaneShown, readHostAppearance, restyleNative, selectionCopyMenu, setLanguage, followThemeColors, setRailProviders, setCompactHandler, stylePluginViews, watchDom } from "./web";
+import { bindPromptKeys, centerControlText, clampUserMessages, renderUserMarkdown, jumpToPrompt, openAgentIds, subagentPaneShown, readHostAppearance, restyleNative, selectionCopyMenu, setLanguage, followThemeColors, setCompactHandler, stylePluginViews, watchDom } from "./web";
 import { HtmlItem, ImagesItem, NoticeItem, PlanItem, RecapItem, StepsItem, ThoughtItem, TodoItem, ToolItem } from "./views";
 import { htmlData, htmlSchema } from "./html";
 
@@ -17,7 +18,8 @@ const KIND = "mineral-chat";
 
 // Toasts come from a hook: every composer hosts an invisible item that lends its toast to Command Center callbacks.
 const toasts: ToastApi[] = [];
-function ToastLender() {
+function ToastLender({ theme }: PluginComposerItemProps) {
+  if (Platform.OS !== "web") syncNativeTheme(theme);
   const hostToast = useToast();
   useEffect(() => {
     toasts.push(hostToast);
@@ -35,33 +37,6 @@ export function installChat(client: PluginClientContext) {
   const unmarkdown = renderUserMarkdown(() => true);
   const unclamp = clampUserMessages(() => true);
   const unselect = selectionCopyMenu(() => true);
-
-  // The composer's model selector rail lists every provider, which Paseo only renders for new chats.
-  const loadProviders = () =>
-    client.paseo.providers
-      .snapshot()
-      .then(({ entries }) =>
-        setRailProviders(
-          entries
-            .filter((e) => e.enabled !== false)
-            .map((e) => ({
-              id: e.provider,
-              label: e.label ?? e.provider,
-              status: e.status,
-              iconSvg: e.iconSvg,
-              models: (e.models ?? []).map((m) => ({
-                label: m.label,
-                thinking: (m.thinkingOptions ?? []).map((t) => ({ label: t.label, description: t.description, isDefault: t.id === m.defaultThinkingOptionId })),
-              })),
-            })),
-        ),
-      )
-      .catch((error: unknown) => console.warn("[mineral-light] Provider list unavailable for the model selector", error));
-  let unsubscribeProviders: (() => void) | undefined;
-  if (Platform.OS === "web") {
-    void loadProviders();
-    unsubscribeProviders = client.paseo.providers.subscribe(() => void loadProviders());
-  }
 
   // Round-trip through JSON so optional fields left undefined never reach the host as non-JSON.
   const one = (kind: string, data: object) => ({
@@ -252,7 +227,6 @@ export function installChat(client: PluginClientContext) {
   client.addComposerItem({ id: "chat-toast", Component: ToastLender });
   return () => {
     stopped = true;
-    unsubscribeProviders?.();
     clearImageCache();
     unsetCompact();
     unfollowLocale();

@@ -1,6 +1,7 @@
 // The Chat Polish design for what Paseo draws itself: chat chrome, composer, cards, popovers, tool rows and markdown.
+import { workspaceThemeQuery } from "../../workspace-colors";
 import { icon } from "./icons";
-import { BUBBLE, CHIP, CODE_BLOCK, CTX, CTX_HEAD, DIAGRAM_RESET, DIAGRAM_TOOLBAR, LANG, LIMIT, MD, MERMAID_SOURCE, MERMAID_VIEWPORT, MSG, DOC_MD, PERMISSION, PLAN, QUESTION, ROW, ROW_HEAD, ROW_ICON, SLASH, SLASH_GLIDE_MS, SURFACE, IN_SURFACE, TAG, TRACK_PANEL, USAGE, WORKING_BOX } from "./selectors";
+import { BUBBLE, CHIP, CODE_BLOCK, CTX, CTX_HEAD, DIAGRAM_RESET, DIAGRAM_TOOLBAR, LANG, LIMIT, MD, MERMAID_SOURCE, MERMAID_VIEWPORT, MSG, DOC_MD, PERMISSION, PLAN, POP, QUESTION, ROW, ROW_HEAD, ROW_ICON, SLASH, SLASH_GLIDE_MS, SURFACE, IN_SURFACE, TRACK_PANEL, USAGE, WORKING_BOX } from "./selectors";
 
 // Values come from CSS variables set by setNativeColors (restyle.ts), so a theme switch restyles without re-tagging.
 
@@ -33,7 +34,7 @@ const DIAGRAM_PADDING = "24px";
 // On close, the context card is swapped for an exit copy without its FadeIn; animating that copy made it blink, so only
 // the open card (FadeIn in its style) rises in.
 // Floating surfaces drawn alike: pickers, Paseo's menus (tagged by tagParts), Command Center.
-const POPOVER = `:is(:is([data-testid="combobox-desktop-container"], [data-testid="chat-outline-preview"]):not([style*="opacity: 0"]), [data-testid="context-window-details"][style*="FadeIn"], :is([data-cp-part="menu"], [role="menu"], [role="listbox"]):not([hidden]):not([aria-hidden="true"]):not([data-state="closed"]):not([style*="opacity: 0"])):not([style*="-9999"], [style*="FadeOut"], [data-cp-glide], [data-cp-swap], [data-cp-ghost])`;
+const POPOVER = `:is(:is(${POP}, [data-testid="chat-outline-preview"]):not([style*="opacity: 0"]), [data-testid="context-window-details"][style*="FadeIn"], :is([data-cp-part="menu"], [role="menu"], [role="listbox"]):not([hidden]):not([aria-hidden="true"]):not([data-state="closed"]):not([style*="opacity: 0"])):not([style*="-9999"], [style*="FadeOut"], [data-cp-glide], [data-cp-swap], [data-cp-ghost])`;
 
 // The chat's own chrome from the "Chat Surfaces" design: turn footer, composer, prompts, outline rail.
 const CHAT_CHROME_CSS = `
@@ -104,16 +105,25 @@ ${TRACK_PANEL} [role="menuitem"]:is(:hover, :focus-visible) > div { background-c
    file row's name and path, which carry testIDs). Draw it as accent text instead, like the plugin's other menus. */
 [data-testid="command-center-panel"] [dir] > span[class*="unistyles"]:not([data-testid]) { background-color: transparent !important; color: var(--cp-accent, var(--colors-accent-bright)) !important; }
 [data-testid="command-center-panel"] button:not([data-testid^="command-center-tab-"]) { margin: 0 6px !important; padding: 8px 10px !important; border-radius: 6px !important; }
-[data-testid="combobox-desktop-container"]:not([${TAG}]) > div:first-child > div { padding: 4px 12px !important; }
-[data-testid="combobox-desktop-container"]:not([${TAG}]) > div:nth-child(2) button { min-height: 28px !important; margin: 0 4px !important; padding: 0 8px !important; }
+[data-cp-combobox] > div:first-child > div { padding: 4px 12px !important; }
+[data-cp-combobox] > div:nth-child(2) button { min-height: 28px !important; margin: 0 4px !important; padding: 0 8px !important; }
 /* Picker rows sit 4px inside a 12px card with a 1px border: 12 - 1 - 4 = 7px keeps their corners concentric with the card's. */
-[data-testid="combobox-desktop-container"]:not([${TAG}="models"]) button { border-radius: 7px !important; }
-:is(:is([data-testid="combobox-desktop-container"]:not([${TAG}]) > div:nth-child(2) button, [data-cp-part="menu"] [role="menuitem"]) > div:nth-child(2), [data-testid="command-center-panel"] button > div > div:first-child > div:nth-child(2)) > :first-child { font-size: 13px !important; font-weight: 500 !important; }
+[data-cp-combobox] button { border-radius: 7px !important; }
+:is(:is([data-cp-combobox] > div:nth-child(2) button, [data-cp-part="menu"] [role="menuitem"]) > div:nth-child(2), [data-testid="command-center-panel"] button > div > div:first-child > div:nth-child(2)) > :first-child { font-size: 13px !important; font-weight: 500 !important; }
 
 /* The sidebar's host picker draws its own rows (a combobox with children, not options): the menus' 28px rows, 13px/500 labels, 4px insets. */
-[data-testid="combobox-desktop-container"]:not([${TAG}]):has([data-testid="sidebar-host-add"]) > div:first-child > div { padding: 4px 0 !important; }
+[data-cp-combobox]:has([data-testid="sidebar-host-add"]) > div:first-child > div { padding: 4px 0 !important; }
 :is([data-testid^="sidebar-host-row-"], [data-testid="sidebar-host-add"]) { min-height: 28px !important; padding: 4px 8px !important; margin: 0 4px !important; }
 :is([data-testid^="sidebar-host-row-"], [data-testid="sidebar-host-add"]) > div:nth-child(2) > :first-child { font-size: 13px !important; font-weight: 500 !important; }
+
+/* Popup surfaces use 20px squircles on non-Conductor themes; nested surfaces keep their own radius scale. */
+@container not (${workspaceThemeQuery}) {
+  @supports (corner-shape: squircle) {
+    ${SURFACE}, ${CTX}, [data-testid="chat-outline-preview"], ${PERMISSION}, ${QUESTION} { border-radius: 20px !important; corner-shape: squircle; }
+    ${IN_SURFACE} :is(button, [role="button"], [role="menuitem"], [role="option"], a[href]) { border-radius: 16px !important; corner-shape: squircle; }
+    ${PLAN} { border-radius: 24px !important; corner-shape: squircle; }
+  }
+}
 
 /* Pin the bottom while the chat follows output. Paseo scrolls to the bottom a frame after a row grows (streaming text, a tool call
    finishing), so one frame painted with the bottom cut off: the jitter. With every child but the last (its bottom inset) out of

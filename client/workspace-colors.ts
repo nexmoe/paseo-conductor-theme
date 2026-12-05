@@ -11,9 +11,6 @@ const light = {
   mutedIcon: "#8b837f",
   timing: "#8e8885",
   controlEdge: "#e7e7e7",
-  pickerEdge: "#eeece9",
-  pickerSurface: "#faf9f7",
-  pickerFocus: "#a99a8f",
   focusBorder: "#d7cdc8",
   divider: "#dddbda",
   chip: "#efeeee",
@@ -43,9 +40,6 @@ const dark: typeof light = {
   mutedIcon: "#ac9e97",
   timing: "#a49790",
   controlEdge: "#49413b",
-  pickerEdge: "#49413b",
-  pickerSurface: "#2b2623",
-  pickerFocus: "#b88f7d",
   focusBorder: "#866858",
   divider: "#564a43",
   chip: "#3b3430",
@@ -63,6 +57,9 @@ const dark: typeof light = {
   failed: "#f48d8d",
   shadow: "0 0 0",
 };
+
+export const conductorPalettes = { light, dark } as const;
+export type ConductorPalette = typeof light;
 
 export const colors = Object.fromEntries(
   Object.keys(light).map((key) => [key, `var(--conductor-${key})`])

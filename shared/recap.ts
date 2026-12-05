@@ -14,6 +14,24 @@ export type Recap = z.output<typeof recapSchema>;
 // Keeps the appended row far under the daemon's 64 KiB limit.
 const MAX_FILES = 40;
 const MAX_FAILED = 10;
+const MAX_INLINE_FILES = 3;
+const VISIBLE_WHEN_COLLAPSED = 2;
+
+/** Splits changed files into inline chips and a single "+N more" overflow summary. */
+export function partitionRecapFiles(files: Recap["files"]) {
+  if (files.length <= MAX_INLINE_FILES) {
+    return { visible: files, hidden: [] as Recap["files"], hiddenAdded: 0, hiddenRemoved: 0 };
+  }
+  const visible = files.slice(0, VISIBLE_WHEN_COLLAPSED);
+  const hidden = files.slice(VISIBLE_WHEN_COLLAPSED);
+  let hiddenAdded = 0;
+  let hiddenRemoved = 0;
+  for (const file of hidden) {
+    hiddenAdded += file.added;
+    hiddenRemoved += file.removed;
+  }
+  return { visible, hidden, hiddenAdded, hiddenRemoved };
+}
 
 /** Files changed with +/−, commands run and the ones that failed, across the given items. */
 export function changeSummary(items: readonly AgentTimelineItem[], cwd: string): Recap {

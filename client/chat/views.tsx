@@ -7,7 +7,9 @@ import type { AgentTimelineItem } from "@getpaseo/protocol/agent-types";
 import type { z } from "zod";
 import { readImage } from "../../shared/image";
 import { loadImage } from "./images";
-import type { Recap } from "../../shared/recap";
+import { partitionRecapFiles, type Recap } from "../../shared/recap";
+import { syncNativeTheme } from "../native";
+import { canOpenWorkspaceFile, openWorkspaceFile } from "../open-file";
 import { imageData, todoData, toolData, type imagesSchema, type noticeSchema, type planSchema, type stepsSchema, type thoughtSchema, type todoSchema, type ToolData, type Tone } from "./model";
 import { changesOfTodo, noteShownAgent, runOf, runVersion, stepKey, stepSummary, subscribeRun, type TaskChange } from "./steps";
 import { contrast, isHex } from "../../shared/theme";
@@ -106,6 +108,7 @@ function makeStyles(c: Colors, a: HostAppearance) {
 const styleCache = new WeakMap<Colors, { key: string; styles: ReturnType<typeof makeStyles> }>();
 
 export function useStyles(theme: PluginTheme) {
+  if (Platform.OS !== "web") syncNativeTheme(theme);
   return useMemo(() => {
     const a = readHostAppearance();
     const key = JSON.stringify(a);
@@ -1098,44 +1101,111 @@ export function ImagesItem({ item, theme }: PluginTimelineItemProps<z.output<typ
 }
 
 /** Supplies the web turn footer and renders the file chip on native clients. */
-export function RecapItem({ item, theme }: PluginTimelineItemProps<Recap>) {
+export function RecapItem({ agentId, item, theme }: PluginTimelineItemProps<Recap>) {
   const { files, afterMessageId } = item.data;
+  const workspaceId = useAgent(agentId, (agent) => agent.workspaceId) ?? undefined;
   if (Platform.OS === "web") {
-    return <View style={{ display: "none" }} {...({ dataSet: { mineralRecap: JSON.stringify({ files }), mineralRecapAfter: afterMessageId } } as object)} />;
+    return (
+      <View
+        style={{ display: "none" }}
+        {...({
+          dataSet: {
+            mineralRecap: JSON.stringify({ files }),
+            mineralRecapAfter: afterMessageId,
+            ...(workspaceId ? { mineralRecapWorkspace: workspaceId } : {}),
+          },
+        } as object)}
+      />
+    );
   }
-  return files.length ? <NativeTurnFiles files={files} theme={theme} /> : null;
+  return files.length ? <NativeTurnFiles files={files} theme={theme} workspaceId={workspaceId} /> : null;
 }
 
-function NativeTurnFiles({ files, theme }: { files: Recap["files"]; theme: PluginTheme }) {
+function NativeTurnFiles({ files, theme, workspaceId }: { files: Recap["files"]; theme: PluginTheme; workspaceId?: string }) {
   const s = useStyles(theme);
+  const t = useT();
   const c = theme.colors;
+  const canOpen = canOpenWorkspaceFile(workspaceId);
   const [selected, setSelected] = useState<string>();
+  const [showMore, setShowMore] = useState(false);
+  const { visible, hidden, hiddenAdded, hiddenRemoved } = partitionRecapFiles(files);
+  const renderGlyph = (path: string) => (
+    /\.tsx?$/i.test(path)
+      ? <Text style={s.recapTypeScript} accessible={false}>TS</Text>
+      : <Icon name={/\.(avif|gif|jpe?g|png|svg|webp)$/i.test(path) ? "FileImage" : "FileText"} size={14} color={c.statusSuccess} />
+  );
   return (
     <View style={{ marginVertical: -9 }}>
       <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 6 }}>
-        {files.map(({ path, added, removed }) => {
+        {visible.map(({ path, added, removed }) => {
           const open = selected === path;
           return (
             <Pressable
               key={path}
-              onPress={() => setSelected(open ? undefined : path)}
+              onPress={() => {
+                setShowMore(false);
+                if (openWorkspaceFile(workspaceId, path)) {
+                  setSelected(undefined);
+                  return;
+                }
+                setSelected(open ? undefined : path);
+              }}
               accessibilityRole="button"
-              accessibilityState={{ expanded: open }}
+              accessibilityState={canOpen ? undefined : { expanded: open }}
               hitSlop={3}
               style={({ pressed }) => [s.recapChip, (pressed || open) && { backgroundColor: c.surface2 }]}
             >
-              {/\.tsx?$/i.test(path) ? <Text style={s.recapTypeScript} accessible={false}>TS</Text>
-                : <Icon name={/\.(avif|gif|jpe?g|png|svg|webp)$/i.test(path) ? "FileImage" : "FileText"} size={14} color={c.statusSuccess} />}
+              {renderGlyph(path)}
               <Text numberOfLines={1} ellipsizeMode="middle" style={s.recapFile}>{path.split(/[\\/]/).pop()}</Text>
               <Text {...PMONO} style={[s.code, { color: c.statusSuccess }]}>+{added}</Text>
               <Text {...PMONO} style={[s.code, { color: c.statusDanger }]}>-{removed}</Text>
             </Pressable>
           );
         })}
+        {hidden.length > 0 ? (
+          <Pressable
+            onPress={() => {
+              setSelected(undefined);
+              setShowMore((open) => !open);
+            }}
+            accessibilityRole="button"
+            accessibilityState={{ expanded: showMore }}
+            hitSlop={3}
+            style={({ pressed }) => [s.recapChip, (pressed || showMore) && { backgroundColor: c.surface2 }]}
+          >
+            <Icon name="File" size={14} color={c.foregroundMuted} />
+            <Text numberOfLines={1} style={s.recapFile}>{t("chat.moreFiles", { n: hidden.length })}</Text>
+            <Text {...PMONO} style={[s.code, { color: c.statusSuccess }]}>+{hiddenAdded}</Text>
+            <Text {...PMONO} style={[s.code, { color: c.statusDanger }]}>-{hiddenRemoved}</Text>
+          </Pressable>
+        ) : null}
       </View>
       {selected !== undefined ? (
         <FadeIn style={{ marginTop: 4, paddingLeft: 9 }}>
           <Text {...PMONO} style={s.code} selectable>{selected}</Text>
+        </FadeIn>
+      ) : null}
+      {showMore && hidden.length > 0 ? (
+        <FadeIn style={{ marginTop: 6, gap: 2, paddingLeft: 2 }}>
+          {files.map(({ path, added, removed }) => (
+            <Pressable
+              key={path}
+              onPress={() => {
+                openWorkspaceFile(workspaceId, path);
+              }}
+              disabled={!canOpen}
+              accessibilityRole={canOpen ? "button" : undefined}
+              style={({ pressed }) => [
+                { flexDirection: "row", alignItems: "center", gap: 6, paddingVertical: 5, paddingHorizontal: 6, borderRadius: 6 },
+                pressed && { backgroundColor: c.surface2 },
+              ]}
+            >
+              {renderGlyph(path)}
+              <Text numberOfLines={1} ellipsizeMode="middle" style={[s.recapFile, { flex: 1 }]}>{path}</Text>
+              <Text {...PMONO} style={[s.code, { color: c.statusSuccess }]}>+{added}</Text>
+              <Text {...PMONO} style={[s.code, { color: c.statusDanger }]}>-{removed}</Text>
+            </Pressable>
+          ))}
         </FadeIn>
       ) : null}
     </View>

@@ -8,8 +8,7 @@ import { readHostAppearance } from "./host";
 import { dropGhost, ghostOutlinePreview, notePointer, swapOutlinePreview } from "./hover-cards";
 import { ICON_VARS } from "./icons";
 import { redrawDiagrams, setDiagramColors, themeMermaid, type PeleDiagrams } from "./mermaid";
-import { decoratePopovers, markLitRows, MODEL_SELECTOR_CSS, noteClick, noteThinkingFallback } from "./model-picker";
-import { runningRemoved, tagParts } from "./parts";
+import { markLitRows, runningRemoved, tagParts } from "./parts";
 import { NATIVE_CSS } from "./restyle-css";
 import { markBlocks, RICH_TEXT_CSS } from "./rich-text";
 
@@ -123,10 +122,9 @@ export function restyleNative(pele: PeleDiagrams) {
     style = undefined;
     // Diagrams drawn by Pele go back to Paseo's mermaid.
     redrawDiagrams();
-    document.removeEventListener("click", noteClick, true);
     document.removeEventListener("pointerover", notePointer, true);
     dropGhost(false);
-    for (const el of Array.from(document.querySelectorAll("[data-cp-rail], [data-cp-tip], [data-cp-hint], [data-cp-redraw], [data-cp-redraw-card], [data-cp-diagram-full]"))) el.remove();
+    for (const el of Array.from(document.querySelectorAll("[data-cp-redraw], [data-cp-redraw-card], [data-cp-diagram-full]"))) el.remove();
     for (const el of Array.from(document.querySelectorAll("[data-cp-diagram-source]"))) {
       el.removeAttribute("data-cp-diagram-source");
       el.removeAttribute("data-cp-redrawn");
@@ -142,7 +140,6 @@ export function restyleNative(pele: PeleDiagrams) {
           @layer mineral-chat {
             ${NATIVE_CSS}
             ${RICH_TEXT_CSS}
-            ${MODEL_SELECTOR_CSS}
             ${ICON_VARS.join("\n")}
           }
         `;
@@ -150,13 +147,11 @@ export function restyleNative(pele: PeleDiagrams) {
         setAppearanceVars();
         const sheet = (style as unknown as { sheet?: { cssRules: ArrayLike<CssRuleLike> } }).sheet;
         if (sheet) guardRules(sheet.cssRules);
-        document.addEventListener("click", noteClick, true);
         document.addEventListener("pointerover", notePointer, true);
         redrawDiagrams();
       }
       tagParts(roots);
       markBlocks(roots);
-      decoratePopovers(roots);
       markLitRows(roots);
       swapOutlinePreview(roots);
     },
@@ -166,7 +161,6 @@ export function restyleNative(pele: PeleDiagrams) {
     },
     settled: (roots) => {
       if (!style) return;
-      noteThinkingFallback();
       markBlocks(roots);
     },
   }, off);

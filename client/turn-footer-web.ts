@@ -1,5 +1,6 @@
 import { Platform } from "react-native";
-import { recapSchema, type Recap } from "../shared/recap";
+import { partitionRecapFiles, recapSchema, type Recap } from "../shared/recap";
+import { canOpenWorkspaceFile, openWorkspaceFile } from "./open-file";
 import { colors, usesConductorTheme } from "./workspace-colors";
 
 export const turnFooter = '[data-testid="turn-footer"]';
@@ -115,55 +116,113 @@ function fileGlyph(path: string) {
   return svg;
 }
 
-function makeFilesControl(files: Recap["files"], chinese: boolean) {
+function moreFilesGlyph() {
+  const svg = document.createElementNS(svgNamespace, "svg");
+  svg.setAttribute("viewBox", "0 0 24 24");
+  svg.setAttribute("width", "16");
+  svg.setAttribute("height", "16");
+  svg.setAttribute("fill", "none");
+  svg.setAttribute("aria-hidden", "true");
+  const sheet = document.createElementNS(svgNamespace, "path");
+  sheet.setAttribute("d", documentShape);
+  sheet.setAttribute("fill", "currentColor");
+  sheet.setAttribute("fill-rule", "evenodd");
+  sheet.setAttribute("stroke", "none");
+  svg.append(sheet);
+  return svg;
+}
+
+function makeFilesControl(files: Recap["files"], chinese: boolean, workspaceId: string) {
   const title = chinese ? "本轮改动" : "Files changed this turn";
   const group = document.createElement("div");
   group.dataset.mineralTurnFileChips = "";
   group.setAttribute("role", "group");
   group.setAttribute("aria-label", title);
 
+  const canOpen = canOpenWorkspaceFile(workspaceId);
+  const { visible, hidden, hiddenAdded, hiddenRemoved } = partitionRecapFiles(files);
+  const needsPanel = hidden.length > 0 || !canOpen;
   const panel = document.createElement("div");
   panel.dataset.mineralTurnFileList = "";
   panel.setAttribute("popover", "auto");
   panel.setAttribute("role", "region");
   panel.setAttribute("aria-label", title);
-  const list = document.createElement("ul");
+
+  if (needsPanel) {
+    const list = document.createElement("ul");
+    for (const file of files) {
+      const entry = document.createElement("li");
+      const rowButton = document.createElement("button");
+      rowButton.type = "button";
+      rowButton.disabled = !canOpen;
+      rowButton.title = file.path;
+      const filename = text(file.path, "filename");
+      rowButton.append(fileGlyph(file.path), filename, ...counts(file.added, file.removed));
+      rowButton.addEventListener("click", () => {
+        if (openWorkspaceFile(workspaceId, file.path) && panel.matches(":popover-open")) {
+          panel.hidePopover();
+        }
+      });
+      entry.append(rowButton);
+      list.append(entry);
+    }
+    panel.append(list);
+  }
+
   let anchor: HTMLButtonElement | undefined;
-  const buttons = files.map((file) => {
+  const popoverButtons: HTMLButtonElement[] = [];
+  for (const file of visible) {
     const button = document.createElement("button");
     button.type = "button";
     button.dataset.mineralTurnFiles = "";
     button.title = file.path;
-    button.setAttribute("aria-expanded", "false");
-    button.popoverTargetElement = panel;
     button.append(fileGlyph(file.path), text(basename(file.path), "filename"), ...counts(file.added, file.removed));
-    button.addEventListener("click", () => { anchor = button; });
+    if (canOpen) {
+      button.addEventListener("click", () => {
+        openWorkspaceFile(workspaceId, file.path);
+      });
+    } else {
+      button.setAttribute("aria-expanded", "false");
+      button.popoverTargetElement = panel;
+      button.addEventListener("click", () => { anchor = button; });
+      popoverButtons.push(button);
+    }
     group.append(button);
-
-    const entry = document.createElement("li");
-    const filename = text(file.path, "filename");
-    filename.title = file.path;
-    entry.append(fileGlyph(file.path), filename, ...counts(file.added, file.removed));
-    list.append(entry);
-    return button;
-  });
-  panel.append(list);
-  panel.addEventListener("toggle", () => {
-    const open = panel.matches(":popover-open");
-    for (const button of buttons) button.setAttribute("aria-expanded", String(open && button === anchor));
-    if (!open || !anchor) return;
-    const bounds = anchor.getBoundingClientRect();
-    const width = panel.offsetWidth;
-    const height = panel.offsetHeight;
-    const page = document.documentElement;
-    const x = Math.max(8, Math.min(bounds.left, page.clientWidth - width - 8));
-    const y = bounds.bottom + height + 12 <= page.clientHeight
-      ? bounds.bottom + 4
-      : Math.max(8, bounds.top - height - 4);
-    panel.style.left = `${x}px`;
-    panel.style.top = `${y}px`;
-  });
-  return { group, panel };
+  }
+  if (hidden.length) {
+    const moreButton = document.createElement("button");
+    moreButton.type = "button";
+    moreButton.dataset.mineralTurnFiles = "more";
+    moreButton.title = hidden.map((file) => file.path).join("\n");
+    moreButton.setAttribute("aria-expanded", "false");
+    moreButton.popoverTargetElement = panel;
+    moreButton.append(
+      moreFilesGlyph(),
+      text(chinese ? `+${hidden.length} 个文件` : `+${hidden.length} more`, "filename"),
+      ...counts(hiddenAdded, hiddenRemoved),
+    );
+    moreButton.addEventListener("click", () => { anchor = moreButton; });
+    group.append(moreButton);
+    popoverButtons.push(moreButton);
+  }
+  if (needsPanel) {
+    panel.addEventListener("toggle", () => {
+      const open = panel.matches(":popover-open");
+      for (const button of popoverButtons) button.setAttribute("aria-expanded", String(open && button === anchor));
+      if (!open || !anchor) return;
+      const bounds = anchor.getBoundingClientRect();
+      const width = panel.offsetWidth;
+      const height = panel.offsetHeight;
+      const page = document.documentElement;
+      const x = Math.max(8, Math.min(bounds.left, page.clientWidth - width - 8));
+      const y = bounds.bottom + height + 12 <= page.clientHeight
+        ? bounds.bottom + 4
+        : Math.max(8, bounds.top - height - 4);
+      panel.style.left = `${x}px`;
+      panel.style.top = `${y}px`;
+    });
+  }
+  return { group, panel: needsPanel ? panel : undefined };
 }
 
 type Group = { footer: HTMLElement; recap?: HTMLElement; rewind?: HTMLElement };
@@ -249,10 +308,11 @@ function childUnder(parent: Element, element: Element | null): Element | null {
   return element;
 }
 
-function nativeActionSlots(container: HTMLElement, footer: HTMLElement, timing: HTMLElement | null, fork: HTMLElement | null) {
-  const group = Array.from(container.children).find((child) => child !== timing && !child.matches(filesGroup) && (
-    (fork && child.contains(fork)) || child.querySelector("button, [role=button]")
-  ));
+export function nativeActionSlots(container: HTMLElement, footer: HTMLElement, timing: HTMLElement | null, fork: HTMLElement | null) {
+  const isOwn = (child: Element) => child === timing || child.matches(`${filesGroup}, ${filesPanel}, ${turnTiming}`);
+  const children = Array.from(container.children);
+  const group = (fork ? children.find((child) => !isOwn(child) && child.contains(fork)) : undefined)
+    ?? children.find((child) => !isOwn(child) && Boolean(child.querySelector("button, [role=button]")));
   if (!group) return [];
   const moreSlot = childUnder(group, fork);
   const statsSlot = childUnder(group, footer.querySelector(metrics));
@@ -299,7 +359,7 @@ export function installTurnFooter(getLocale: () => string): () => void {
       else button.setAttribute("aria-label", label);
     }
     dock.timing.remove();
-    dock.files?.panel.remove();
+    dock.files?.panel?.remove();
     dock.files?.group.remove();
   };
 
@@ -345,17 +405,19 @@ export function installTurnFooter(getLocale: () => string): () => void {
         const time = labels.filter(Boolean).join(" · ");
         if (dock.timing.textContent !== time) dock.timing.textContent = time;
         const raw = recap?.getAttribute("data-mineral-recap") ?? "";
-        const key = `${getLocale()}|${raw}`;
+        const workspaceId = recap?.getAttribute("data-mineral-recap-workspace") ?? "";
+        const key = `${getLocale()}|${workspaceId}|${raw}`;
         if (dock.source === recap && dock.key === key) continue;
-        dock.files?.panel.remove();
+        dock.files?.panel?.remove();
         dock.files?.group.remove();
         dock.files = undefined;
         dock.source = recap;
         dock.key = key;
         const files = readRecapFiles(raw);
         if (!files?.length) continue;
-        dock.files = makeFilesControl(files, chinese());
-        container.prepend(dock.files.group, dock.files.panel);
+        dock.files = makeFilesControl(files, chinese(), workspaceId);
+        if (dock.files.panel) container.prepend(dock.files.group, dock.files.panel);
+        else container.prepend(dock.files.group);
 
       }
     }
@@ -407,7 +469,7 @@ export function installTurnFooter(getLocale: () => string): () => void {
 
   const schedule = () => { frame ||= requestAnimationFrame(sync); };
   const observer = new MutationObserver(schedule);
-  observer.observe(document.body, { childList: true, subtree: true, characterData: true, attributes: true, attributeFilter: ["aria-expanded", "data-mineral-recap"] });
+  observer.observe(document.body, { childList: true, subtree: true, characterData: true, attributes: true, attributeFilter: ["aria-expanded", "data-mineral-recap", "data-mineral-recap-workspace"] });
   observer.observe(document.documentElement, { attributes: true, attributeFilter: ["class", "style"] });
   document.addEventListener("click", (event) => {
     const target = event.target;
@@ -607,6 +669,7 @@ export const turnFooterStyles = `
     color: ${colors.fileIcon};
     flex-shrink: 0;
   }
+  ${filesButton}[data-mineral-turn-files="more"] svg { color: ${colors.mutedIcon}; }
   ${filesButton} svg { margin-inline-end: -1px; }
   [data-mineral-turn-part="typescript-icon"] {
     display: inline-flex;
@@ -655,14 +718,25 @@ export const turnFooterStyles = `
     font-size: 13px;
   }
   ${filesPanel} ul { margin: 0; padding: 0; list-style: none; }
-  ${filesPanel} li {
+  ${filesPanel} li > button {
+    box-sizing: border-box;
     display: grid;
     grid-template-columns: 16px minmax(0, 1fr) auto auto;
     align-items: center;
     gap: 6px;
+    inline-size: 100%;
     min-block-size: 28px;
     padding-inline: 6px;
+    border: 0;
+    border-radius: 6px;
+    background: transparent;
+    color: inherit;
+    font: inherit;
+    text-align: start;
   }
+  ${filesPanel} li > button:not(:disabled) { cursor: pointer; }
+  ${filesPanel} li > button:not(:disabled):is(:hover, :focus-visible) { background: ${colors.raised}; }
+  ${filesPanel} li > button:focus-visible { outline: 2px solid ${colors.ring}; outline-offset: -2px; }
   ${styledMenu} {
     box-sizing: border-box !important;
     width: min(197px, calc(100vw - 16px)) !important;

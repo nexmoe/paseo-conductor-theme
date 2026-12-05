@@ -45,18 +45,13 @@ After installation, open **Settings → Appearance** on each device and select a
 | --- | --- |
 | ![File chips and the expanded list with repo-relative paths and line counts](assets/file-recap.png) | ![Expanded tool steps with inline details](assets/tool-steps.png) |
 
-<details>
-<summary>More screenshots (prompts, turn actions, mobile web)</summary>
-
 | Formatted prompts and copy as Markdown | Fork and reset actions |
 | --- | --- |
 | ![Formatted prompts and copy as Markdown](assets/copy-markdown.png) | ![Fork and reset actions in the turn menu](assets/turn-actions.png) |
 
-**Mobile web prompt outline**
+### Mobile web prompt outline
 
 <img src="assets/mobile-web.png" width="320" alt="Mobile web chat outline">
-
-</details>
 
 ## What changes
 
